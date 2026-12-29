@@ -5,496 +5,102 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Investment Analytics Portal</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg-body: #050b16;
-      --bg-card: #0b1324;
-      --bg-card-alt: #0f1b33;
-      --bg-input: #070e1c;
-      --border: #1b2a47;
-      --border-strong: #2a406b;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --emerald: #10b981;
-      --emerald-soft: rgba(16, 185, 129, 0.14);
-      --sky: #38bdf8;
-      --sky-soft: rgba(56, 189, 248, 0.14);
-      --purple: #a855f7;
-      --purple-soft: rgba(168, 85, 247, 0.14);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --rose: #f43f5e;
-      --rose-soft: rgba(244, 63, 94, 0.14);
+      --bg-body: #050b16; --bg-card: #0b1324; --bg-card-alt: #0f1b33;
+      --bg-input: #070e1c; --border: #1b2a47; --border-strong: #2a406b;
+      --text-main: #f1f5f9; --text-muted: #94a3b8; --text-dim: #64748b;
+      --emerald: #10b981; --emerald-soft: rgba(16, 185, 129, 0.14);
+      --sky: #38bdf8; --purple: #a855f7; --amber: #f59e0b; --rose: #f43f5e;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
-      background-color: var(--bg-body);
-      color: var(--text-main);
+      background-color: var(--bg-body); color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      line-height: 1.45;
-      padding: 20px;
+      line-height: 1.45; padding: 20px;
     }
-
-    .container {
-      max-width: 1320px;
-      margin: 0 auto;
-    }
-
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
+    .container { max-width: 1320px; margin: 0 auto; }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
     .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
+      width: 38px; height: 38px; border-radius: 10px;
       background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(56,189,248,0.18));
-      border: 1px solid rgba(16,185,129,0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--emerald);
-      font-weight: 800;
-      font-size: 18px;
+      border: 1px solid rgba(16,185,129,0.45); display: flex; align-items: center; justify-content: center;
+      color: var(--emerald); font-weight: 800; font-size: 18px;
     }
-
-    .brand h1 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-    }
-
-    .brand-meta {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
+    .brand h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; }
+    .brand-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .btn {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: all 0.15s ease;
+      background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 8px 14px; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.15s ease;
     }
-
-    .btn:hover {
-      border-color: var(--sky);
-      background: var(--bg-card-alt);
-    }
-
-    .btn-primary {
-      background: rgba(16, 185, 129, 0.14);
-      border-color: rgba(16, 185, 129, 0.5);
-      color: #6ee7b7;
-    }
-
-    .btn-primary:hover {
-      background: rgba(16, 185, 129, 0.24);
-      border-color: var(--emerald);
-    }
-
-    .nav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      margin-bottom: 20px;
-    }
-
-    .tab-btn {
-      background: transparent;
-      color: var(--text-muted);
-      border: 1px solid transparent;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .tab-btn:hover {
-      color: var(--text-main);
-      background: rgba(255,255,255,0.03);
-    }
-
-    .tab-btn.active {
-      color: var(--emerald);
-      background: var(--emerald-soft);
-      border-color: rgba(16, 185, 129, 0.35);
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    @media (max-width: 1024px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 560px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-    }
-
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-    }
-
-    .kpi-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .kpi-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    .badge {
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--emerald-soft);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-
-    .kpi-value {
-      font-size: 1.85rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
-    }
-
-    .val-white { color: var(--text-main); }
-    .val-sky { color: var(--sky); }
-    .val-emerald { color: var(--emerald); }
-    .val-purple { color: #c084fc; }
-    .val-rose { color: var(--rose); }
-
-    .kpi-sub {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .filter-bar {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .pill-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .pill {
-      background: var(--bg-input);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-
-    .pill:hover {
-      color: var(--text-main);
-      border-color: var(--border-strong);
-    }
-
-    .pill.active {
-      background: var(--emerald);
-      color: #04130d;
-      border-color: var(--emerald);
-    }
-
-    .idx-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg-input);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-
-    .idx-toggle .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      opacity: 0.45;
-      background: var(--text-muted);
-    }
-
-    .idx-toggle.active-sp {
-      color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.55);
-      background: rgba(245, 158, 11, 0.12);
-    }
+    .btn:hover { border-color: var(--sky); background: var(--bg-card-alt); }
+    .btn-primary { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .btn-primary:hover { background: rgba(16, 185, 129, 0.24); border-color: var(--emerald); }
+    .btn-danger { background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 20px; }
+    .tab-btn { background: transparent; color: var(--text-muted); border: 1px solid transparent; border-radius: 8px; padding: 8px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+    .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.03); }
+    .tab-btn.active { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(16, 185, 129, 0.35); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .kpi-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+    .badge { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--emerald-soft); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .kpi-value { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .val-white { color: var(--text-main); } .val-sky { color: var(--sky); } .val-emerald { color: var(--emerald); } .val-purple { color: #c084fc; } .val-rose { color: var(--rose); }
+    .kpi-sub { font-size: 0.8rem; color: var(--text-muted); }
+    .filter-bar { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill { background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .pill:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .pill.active { background: var(--emerald); color: #04130d; border-color: var(--emerald); }
+    .idx-toggle { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .idx-toggle .dot { width: 8px; height: 8px; border-radius: 50%; opacity: 0.45; background: var(--text-muted); }
+    .idx-toggle.active-sp { color: #fde68a; border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); }
     .idx-toggle.active-sp .dot { opacity: 1; background: #f59e0b; }
-
-    .idx-toggle.active-nq {
-      color: #f5d0fe;
-      border-color: rgba(217, 70, 239, 0.55);
-      background: rgba(217, 70, 239, 0.12);
-    }
+    .idx-toggle.active-nq { color: #f5d0fe; border-color: rgba(217, 70, 239, 0.55); background: rgba(217, 70, 239, 0.12); }
     .idx-toggle.active-nq .dot { opacity: 1; background: #d946ef; }
-
-    .idx-toggle.active-dj {
-      color: #fecdd3;
-      border-color: rgba(244, 63, 94, 0.55);
-      background: rgba(244, 63, 94, 0.12);
-    }
+    .idx-toggle.active-dj { color: #fecdd3; border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.12); }
     .idx-toggle.active-dj .dot { opacity: 1; background: #f43f5e; }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 18px;
-    }
-
-    .card-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .card-title {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .card-subtitle {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .chart-wrap {
-      position: relative;
-      height: 340px;
-      width: 100%;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 18px;
-    }
-
-    @media (max-width: 960px) {
-      .grid-2 { grid-template-columns: 1fr; }
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-    }
-
-    th, td {
-      padding: 10px 12px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-
-    th {
-      color: var(--text-muted);
-      font-size: 0.73rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      font-weight: 700;
-    }
-
-    td.num, th.num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--text-main); }
+    .card-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .chart-wrap { position: relative; height: 320px; width: 100%; }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     tr.clickable-row { cursor: pointer; }
     tr.clickable-row:hover { background: rgba(255,255,255,0.03); }
-
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 15, 0.78);
-      z-index: 100;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
+    .tab-panel { display: none; } .tab-panel.active { display: block; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(2, 6, 15, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--bg-card);
-      border: 1px solid var(--border-strong);
-      border-radius: 14px;
-      max-width: 640px;
-      width: 100%;
-      padding: 22px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
-    }
-
+    .modal { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 14px; max-width: 640px; width: 100%; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
     .modal h2 { font-size: 1.1rem; margin-bottom: 6px; }
     .modal p { font-size: 0.83rem; color: var(--text-muted); margin-bottom: 14px; }
-
     .field-group { margin-bottom: 12px; }
-    .field-group label {
-      display: block;
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 4px;
+    .field-group label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    .field-group input, .field-group select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; color: var(--text-main); font-size: 0.84rem; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    .status-banner { background: var(--bg-card-alt); border: 1px solid var(--border-strong); border-radius: 10px; padding: 10px 14px; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; align-items: end; }
+    @media (max-width: 1024px) { .form-grid-5 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .form-grid-5 { grid-template-columns: 1fr; } }
+    textarea.csv-box {
+      width: 100%; min-height: 170px; background: var(--bg-input);
+      border: 1px solid var(--border-strong); border-radius: 10px;
+      padding: 12px; color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem; line-height: 1.4; margin-top: 10px;
     }
-    .field-group input {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 8px 10px;
-      color: var(--text-main);
-      font-size: 0.82rem;
-    }
-
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .status-banner {
-      background: var(--bg-card-alt);
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .slider-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-    @media (max-width: 780px) {
-      .slider-row { grid-template-columns: 1fr; }
-    }
-
-    .slider-box {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-
-    .slider-box label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .slider-box input[type="range"] { width: 100%; accent-color: var(--emerald); }
-
-    .milestone-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-top: 14px;
-    }
-    @media (max-width: 820px) {
-      .milestone-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    .milestone-card {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-
-    .milestone-target { font-size: 1.05rem; font-weight: 800; color: var(--emerald); }
-    .milestone-eta { font-size: 0.8rem; color: var(--text-muted); margin-top: 3px; }
+    .check-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; }
   </style>
 </head>
 <body>
@@ -504,27 +110,26 @@
         <div class="brand-icon">↗</div>
         <div>
           <h1>Investment Analytics Portal</h1>
-          <div class="brand-meta" id="headerMeta">5 Accounts (Ally, Schwab-1, Schwab-P, Schwab-A, Schwab-B) • Live Google Sheets Sync</div>
+          <div class="brand-meta">5 Accounts (Ally, Schwab-1, Schwab-P, Schwab-A, Schwab-B) • Holdings, Trades &amp; Dividends</div>
         </div>
       </div>
       <div class="actions">
-        <button class="btn btn-primary" id="openSheetsModalBtn">🔗 Connect Google Sheets</button>
-        <label class="btn" for="xlsxFileInput">📥 Upload Investments.xlsx</label>
-        <input type="file" id="xlsxFileInput" accept=".xlsx,.xls,.csv" style="display:none;" />
+        <button class="btn btn-primary" id="downloadHoldingsCsvBtn">⬇ Download Holdings.csv</button>
+        <button class="btn" id="downloadDivsCsvBtn">⬇ Download Dividends.csv</button>
+        <button class="btn" id="openSheetsModalBtn">🔗 Sheets / Webhook</button>
       </div>
     </div>
 
-    <div class="status-banner" id="dataStatusBanner">
-      <span id="statusText">Loading live data from your published Google Sheets CSV links...</span>
-      <button class="btn" style="padding: 4px 10px; font-size: 0.76rem;" id="resetDemoBtn">Clear Cache</button>
+    <div class="status-banner">
+      <span id="statusText">Loaded 817 historical dividend entries ($2,776.16 total) + holdings &amp; cash rows.</span>
+      <button class="btn" style="padding: 4px 10px; font-size: 0.76rem;" id="resetAllBtn">Reset All Saved Data</button>
     </div>
 
     <div class="nav-tabs" role="tablist">
-      <button class="tab-btn active" data-tab="overview">Overview &amp; Growth</button>
-      <button class="tab-btn" data-tab="benchmarks">Benchmark Ghost (What-If)</button>
+      <button class="tab-btn active" data-tab="overview">Overview &amp; Holdings</button>
+      <button class="tab-btn" data-tab="dividends">Dividends Received</button>
+      <button class="tab-btn" data-tab="trade">Trade &amp; CSV</button>
       <button class="tab-btn" data-tab="arena">Account Arena</button>
-      <button class="tab-btn" data-tab="stats">Deep Stats &amp; Risk Lab</button>
-      <button class="tab-btn" data-tab="simulator">Milestone &amp; DCA Simulator</button>
     </div>
 
     <div class="filter-bar">
@@ -536,48 +141,34 @@
         <button class="pill" data-acct="Schwab-A">Schwab-A</button>
         <button class="pill" data-acct="Schwab-B">Schwab-B</button>
       </div>
-
-      <div class="pill-group" id="indexToggleGroup" title="Toggle index comparison lines on the chart">
+      <div class="pill-group" id="indexToggleGroup">
         <span style="font-size:0.75rem; color:var(--text-dim); font-weight:700; margin-right:2px;">INDEX OVERLAY:</span>
         <button class="idx-toggle" id="toggleSP" data-idx="SP"><span class="dot"></span>S&amp;P 500</button>
         <button class="idx-toggle" id="toggleNQ" data-idx="NQ"><span class="dot"></span>NASDAQ</button>
         <button class="idx-toggle" id="toggleDJ" data-idx="DJ"><span class="dot"></span>DJI</button>
       </div>
-
-      <div class="pill-group" id="tfFilterGroup">
-        <button class="pill active" data-tf="All">All</button>
-        <button class="pill" data-tf="3Y">3Y</button>
-        <button class="pill" data-tf="1Y">1Y</button>
-        <button class="pill" data-tf="YTD">YTD</button>
-      </div>
     </div>
 
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-top">
-          <span class="kpi-label">Portfolio Value</span>
-          <span class="badge" id="kpiAcctBadge">Combined</span>
-        </div>
+        <div class="kpi-top"><span class="kpi-label">Total Value (incl. Cash)</span><span class="badge" id="kpiAcctBadge">Combined</span></div>
         <div class="kpi-value val-white" id="kpiValue">$0.00</div>
-        <div class="kpi-sub" id="kpiMult">1.00x Money Multiplier</div>
+        <div class="kpi-sub" id="kpiMult">1.00x vs Cost Basis</div>
       </div>
-
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Total Capital Invested</span></div>
+        <div class="kpi-top"><span class="kpi-label">Total Cost Basis</span></div>
         <div class="kpi-value val-sky" id="kpiCapital">$0.00</div>
-        <div class="kpi-sub" id="kpiDepCount">0 logged deposits</div>
+        <div class="kpi-sub" id="kpiDepCount">0 items</div>
       </div>
-
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Total Market Gain</span></div>
-        <div class="kpi-value val-emerald" id="kpiGain">$0.00</div>
-        <div class="kpi-sub" id="kpiRoi">+0.00% Simple ROI</div>
+        <div class="kpi-top"><span class="kpi-label">Cumulative Dividends</span></div>
+        <div class="kpi-value val-emerald" id="kpiDivTotal">$0.00</div>
+        <div class="kpi-sub" id="kpiDivCount">0 payouts logged</div>
       </div>
-
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Annualized XIRR</span></div>
-        <div class="kpi-value val-purple" id="kpiXirr">0.00%</div>
-        <div class="kpi-sub" id="kpiSpan">Start → End</div>
+        <div class="kpi-top"><span class="kpi-label">Unrealized Gain / Loss</span></div>
+        <div class="kpi-value val-purple" id="kpiGain">$0.00</div>
+        <div class="kpi-sub" id="kpiRoi">+0.00% Return</div>
       </div>
     </div>
 
@@ -585,175 +176,180 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title" id="mainChartTitle">Combined: Market Value vs. Capital Invested</div>
-            <div class="card-subtitle">Toggle S&amp;P 500, NASDAQ, or DJI above to compare normalized Base=100 performance.</div>
+            <div class="card-title" id="mainChartTitle">Combined: Top Positions Market Value vs. Cost Basis</div>
+            <div class="card-subtitle">Includes CASH rows so total account values stay reconciled.</div>
           </div>
         </div>
         <div class="chart-wrap"><canvas id="growthChart"></canvas></div>
       </div>
-
       <div class="grid-2">
         <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Account Architecture Breakdown</div>
-              <div class="card-subtitle">Click any row or slice to filter the dashboard to that account.</div>
-            </div>
-          </div>
-          <div class="chart-wrap" style="height: 260px;"><canvas id="allocationChart"></canvas></div>
+          <div class="card-header"><div><div class="card-title">Account Allocation</div><div class="card-subtitle">Click a slice or row to filter.</div></div></div>
+          <div class="chart-wrap" style="height: 250px;"><canvas id="allocationChart"></canvas></div>
         </div>
-
         <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Account Summary Table</div>
-              <div class="card-subtitle">Current balance, deposits, gain, and XIRR across accounts.</div>
-            </div>
-          </div>
+          <div class="card-header"><div><div class="card-title">Account Summary</div><div class="card-subtitle">Total value, cost basis, and gain by account.</div></div></div>
           <div style="overflow-x:auto;">
             <table>
-              <thead>
-                <tr>
-                  <th>Account</th>
-                  <th class="num">Value</th>
-                  <th class="num">Capital In</th>
-                  <th class="num">Gain ($)</th>
-                  <th class="num">XIRR</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Account</th><th class="num">Items</th><th class="num">Cost Basis</th><th class="num">Total Value</th><th class="num">Gain ($)</th></tr></thead>
               <tbody id="accountTableBody"></tbody>
             </table>
           </div>
         </div>
       </div>
-    </div>
-
-    <div class="tab-panel" id="panel-benchmarks">
       <div class="card">
         <div class="card-header">
-          <div>
-            <div class="card-title">Cash-Flow-Matched "Ghost" Benchmark Comparison</div>
-            <div class="card-subtitle">What your exact deposit schedule would be worth if invested in S&amp;P 500, NASDAQ, or DJI price series.</div>
-          </div>
+          <div><div class="card-title" id="holdingsTableTitle">Holdings &amp; Cash Detail</div><div class="card-subtitle">Includes dividends received per ticker alongside market value and unrealized gain.</div></div>
         </div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
-                <th>Account</th>
-                <th class="num">Actual Value</th>
-                <th class="num">S&amp;P 500 Ghost</th>
-                <th class="num">vs. S&amp;P</th>
-                <th class="num">NASDAQ Ghost</th>
-                <th class="num">vs. NASDAQ</th>
-                <th class="num">DJI Ghost</th>
-                <th class="num">vs. DJI</th>
+                <th>Account</th><th>Ticker</th><th class="num">Shares</th><th class="num">Avg Cost</th>
+                <th class="num">Price</th><th class="num">Mkt Value</th><th class="num">Divs Rec'd</th><th class="num">Gain ($)</th>
               </tr>
             </thead>
-            <tbody id="ghostTableBody"></tbody>
+            <tbody id="holdingsTableBody"></tbody>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-dividends">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Log a Dividend Received</div>
+            <div class="card-subtitle">If "Add to Account CASH" is checked, receiving a dividend also increases that account's CASH balance automatically.</div>
+          </div>
+        </div>
+        <form id="divForm" class="form-grid-5">
+          <div class="field-group">
+            <label for="divYear">Year</label>
+            <input type="number" id="divYear" min="2000" max="2035" value="2026" required />
+          </div>
+          <div class="field-group">
+            <label for="divAccount">Account</label>
+            <select id="divAccount">
+              <option value="Ally">Ally</option>
+              <option value="Schwab-1">Schwab-1</option>
+              <option value="Schwab-P">Schwab-P</option>
+              <option value="Schwab-A">Schwab-A</option>
+              <option value="Schwab-B">Schwab-B</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="divTicker">Investment / Ticker</label>
+            <input type="text" id="divTicker" placeholder="AVUS" required />
+          </div>
+          <div class="field-group">
+            <label for="divAmount">Dividend Amount ($)</label>
+            <input type="number" id="divAmount" step="0.01" min="0.01" placeholder="25.50" required />
+          </div>
+          <div class="field-group" style="display:flex; flex-direction:column; gap:6px;">
+            <label class="check-inline"><input type="checkbox" id="divAddToCash" checked /> Add to Account CASH</label>
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:8px 12px;">+ Log Dividend</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Dividends Received by Year</div><div class="card-subtitle">Annual dividend income across your log.</div></div>
+          </div>
+          <div class="chart-wrap" style="height: 270px;"><canvas id="divYearChart"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Dividends Received by Investment (Ticker)</div><div class="card-subtitle">Total cumulative dividends received per symbol.</div></div>
+          </div>
+          <div style="max-height: 270px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr><th>Ticker / Source</th><th class="num">Payouts</th><th class="num">Total Received</th></tr>
+              </thead>
+              <tbody id="divByTickerBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Normalized Growth Trajectory (Base = 100)</div>
-            <div class="card-subtitle">Rebased to 100 at the beginning of your selected timeframe.</div>
+            <div class="card-title">Dividend Log CSV (Auto-Updated)</div>
+            <div class="card-subtitle">Updates every time you log or delete a dividend entry.</div>
           </div>
+          <button class="btn" id="copyDivCsvBtn">📋 Copy Dividends CSV</button>
         </div>
-        <div class="chart-wrap"><canvas id="normChart"></canvas></div>
+        <textarea id="liveDivCsvOutput" class="csv-box" readonly></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title" id="divLogTitle">Dividend Payout History Log</div><div class="card-subtitle">Showing most recent 100 entries (all entries export in CSV).</div></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Year</th><th>Account</th><th>Ticker</th><th class="num">Amount ($)</th><th class="num">Action</th></tr>
+            </thead>
+            <tbody id="divLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-trade">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Log a Trade (Auto-Updates Holdings, Cash &amp; CSV)</div><div class="card-subtitle">Buying deducts from account CASH; selling adds to account CASH.</div></div>
+        </div>
+        <form id="tradeForm" class="form-grid-5">
+          <div class="field-group">
+            <label for="trAccount">Account</label>
+            <select id="trAccount">
+              <option value="Ally">Ally</option>
+              <option value="Schwab-1">Schwab-1</option>
+              <option value="Schwab-P">Schwab-P</option>
+              <option value="Schwab-A">Schwab-A</option>
+              <option value="Schwab-B">Schwab-B</option>
+            </select>
+          </div>
+          <div class="field-group"><label for="trSide">Action</label><select id="trSide"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div>
+          <div class="field-group"><label for="trTicker">Ticker</label><input type="text" id="trTicker" placeholder="AVUS" required /></div>
+          <div class="field-group"><label for="trShares">Shares</label><input type="number" id="trShares" step="any" min="0.0001" placeholder="5" required /></div>
+          <div class="field-group" style="display:flex; gap:8px; align-items:end;">
+            <div style="flex:1;"><label for="trPrice">Price ($)</label><input type="number" id="trPrice" step="0.01" min="0.0001" placeholder="123.66" required /></div>
+            <button type="submit" class="btn btn-primary" style="padding:8px 12px;">+ Trade</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Live Holdings CSV</div><div class="card-subtitle">Auto-updates on every trade and dividend cash adjustment.</div></div>
+          <button class="btn" id="copyHoldingsCsvBtn">📋 Copy Holdings CSV</button>
+        </div>
+        <textarea id="liveHoldingsCsvOutput" class="csv-box" readonly></textarea>
       </div>
     </div>
 
     <div class="tab-panel" id="panel-arena">
       <div class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Schwab Sub-Account Comparison</div>
-            <div class="card-subtitle">Side-by-side dollar growth across Schwab-1, Schwab-P, Schwab-A, and Schwab-B.</div>
-          </div>
-        </div>
-        <div class="chart-wrap" style="height: 290px;"><canvas id="arenaChart"></canvas></div>
-      </div>
-    </div>
-
-    <div class="tab-panel" id="panel-stats">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Risk, Drawdown &amp; Return Matrix</div>
-            <div class="card-subtitle">Computed from historical observations across each account series.</div>
-          </div>
-        </div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>Account</th>
-                <th class="num">Obs.</th>
-                <th class="num">Simple ROI</th>
-                <th class="num">XIRR</th>
-                <th class="num">Max Drawdown</th>
-                <th class="num">Up-Period %</th>
-                <th class="num">Best Move</th>
-                <th class="num">Worst Move</th>
-              </tr>
-            </thead>
-            <tbody id="riskTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <div class="tab-panel" id="panel-simulator">
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Compound Growth &amp; Monthly DCA Simulator</div>
-            <div class="card-subtitle">Adjust starting balance, monthly contribution, and annualized return.</div>
-          </div>
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-box">
-            <label><span>Starting Balance</span><span id="simStartLabel">$57,000</span></label>
-            <input type="range" id="simStart" min="5000" max="250000" step="1000" value="57000" />
-          </div>
-          <div class="slider-box">
-            <label><span>Monthly DCA</span><span id="simDcaLabel">$1,000/mo</span></label>
-            <input type="range" id="simDca" min="0" max="5000" step="50" value="1000" />
-          </div>
-          <div class="slider-box">
-            <label><span>Annual Return</span><span id="simRateLabel">10.0%</span></label>
-            <input type="range" id="simRate" min="4" max="16" step="0.5" value="10" />
-          </div>
-        </div>
-
-        <div class="chart-wrap" style="height: 290px;"><canvas id="simChart"></canvas></div>
-        <div class="milestone-grid" id="milestoneCards"></div>
+        <div class="card-header"><div><div class="card-title">Account Value Comparison</div><div class="card-subtitle">Market value (incl. cash) vs. cost basis across accounts.</div></div></div>
+        <div class="chart-wrap"><canvas id="arenaChart"></canvas></div>
       </div>
     </div>
   </div>
 
   <div class="modal-backdrop" id="sheetsModal">
     <div class="modal">
-      <h2>Connect Published Google Sheet CSVs</h2>
-      <p>Paste your three published CSV links (<code>Holdings</code>, <code>History</code>, <code>Deposits</code>) below. Defaults are already pre-filled.</p>
-
-      <div class="field-group">
-        <label for="csvHoldingsUrl">1. Holdings CSV URL</label>
-        <input type="url" id="csvHoldingsUrl" />
-      </div>
-      <div class="field-group">
-        <label for="csvHistoryUrl">2. History CSV URL</label>
-        <input type="url" id="csvHistoryUrl" />
-      </div>
-      <div class="field-group">
-        <label for="csvDepositsUrl">3. Deposits CSV URL</label>
-        <input type="url" id="csvDepositsUrl" />
-      </div>
-
+      <h2>Google Sheets Sync &amp; Optional Webhook</h2>
+      <p>Published CSV URLs are pre-filled. Optionally add an Apps Script webhook URL to receive trade/dividend JSON payloads.</p>
+      <div class="field-group"><label for="csvHoldingsUrl">Holdings CSV URL</label><input type="url" id="csvHoldingsUrl" /></div>
+      <div class="field-group"><label for="webhookUrlInput">Optional Webhook URL</label><input type="url" id="webhookUrlInput" /></div>
       <div class="modal-footer">
         <button class="btn" id="closeSheetsModalBtn">Cancel</button>
         <button class="btn btn-primary" id="saveSyncSheetsBtn">Save &amp; Sync</button>
@@ -762,31 +358,24 @@
   </div>
 
   <script>
+    const BUILT_IN_HOLDINGS = """ + h_json + """;
+    const BUILT_IN_DIVIDENDS = """ + d_json + """;
     const ACCOUNT_ORDER = ["Ally", "Schwab-1", "Schwab-P", "Schwab-A", "Schwab-B"];
     const STORAGE_KEYS = {
-      holdingsUrl: "iap_csv_holdings_url_v1",
-      historyUrl: "iap_csv_history_url_v1",
-      depositsUrl: "iap_csv_deposits_url_v1",
-      liveHoldings: "iap_live_holdings_v1",
-      liveHistory: "iap_live_history_v1",
-      liveDeposits: "iap_live_deposits_v1"
+      holdingsUrl: "iap_div_holdings_url_v1",
+      webhookUrl: "iap_div_webhook_url_v1",
+      holdings: "iap_div_holdings_v1",
+      dividends: "iap_div_dividends_v1"
     };
-
     const DEFAULT_CSV_URLS = {
-      holdingsUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=1706272743&single=true&output=csv",
-      historyUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=522096127&single=true&output=csv",
-      depositsUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=274403423&single=true&output=csv"
+      holdingsUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=1706272743&single=true&output=csv"
     };
 
     let state = {
       account: "Combined",
-      timeframe: "All",
-      showSP: false,
-      showNQ: false,
-      showDJ: false,
-      liveHoldings: [],
-      liveHistory: [],
-      liveDeposits: []
+      showSP: false, showNQ: false, showDJ: false,
+      holdings: BUILT_IN_HOLDINGS.slice(),
+      dividends: BUILT_IN_DIVIDENDS.map(d => ({ year: d.y, account: "Ally", ticker: d.t || "UNSPECIFIED", amount: d.a }))
     };
 
     let charts = {};
@@ -806,543 +395,252 @@
       return signed && num > 0 ? `+${str}` : str;
     }
 
-    function parseCSV(text) {
-      const lines = text.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
-      if (lines.length < 2) return [];
-      const splitRow = (line) => {
-        const res = [];
-        let cur = "";
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') inQuotes = !inQuotes;
-          else if (ch === "," && !inQuotes) { res.push(cur.trim()); cur = ""; }
-          else cur += ch;
-        }
-        res.push(cur.trim());
-        return res;
-      };
-      const headers = splitRow(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
-      return lines.slice(1).map(line => {
-        const vals = splitRow(line);
-        const obj = {};
-        headers.forEach((h, idx) => { obj[h] = vals[idx] ?? ""; });
-        return obj;
-      });
+    function buildHoldingsCSV() {
+      const header = "Account,Ticker,Shares,CostBasis,Price,DayChangePct";
+      const lines = state.holdings.map(h =>
+        `${h.account},${h.ticker},${h.shares},${Number(h.costBasis).toFixed(2)},${Number(h.price).toFixed(2)},${Number(h.dayChangePct).toFixed(2)}`
+      );
+      return [header, ...lines].join("\n");
     }
 
-    function calcXIRR(cashflows) {
-      if (!cashflows || cashflows.length < 2) return 0;
-      const t0 = cashflows[0].date.getTime();
-      const msPerYear = 365.25 * 24 * 3600 * 1000;
-      const items = cashflows.map(cf => ({
-        yrs: (cf.date.getTime() - t0) / msPerYear,
-        amt: cf.amount
-      }));
-      const npv = (rate) => items.reduce((sum, it) => {
-        const denom = Math.pow(1 + rate, it.yrs);
-        return (denom > 0 && Number.isFinite(denom)) ? sum + it.amt / denom : sum;
-      }, 0);
-      let low = -0.9, high = 3.0;
-      for (let i = 0; i < 80; i++) {
-        const mid = (low + high) / 2;
-        if (npv(mid) > 0) low = mid;
-        else high = mid;
-      }
-      return ((low + high) / 2) * 100;
+    function buildDividendsCSV() {
+      const header = "Year,Account,Ticker,Amount";
+      const lines = state.dividends.map(d => `${d.year},${d.account},${d.ticker},${Number(d.amount).toFixed(2)}`);
+      return [header, ...lines].join("\n");
     }
 
-    function filterByTimeframe(rows, tf) {
-      if (!rows.length || tf === "All") return rows;
-      const latestDt = new Date(rows[rows.length - 1].date + "T00:00:00");
-      let cutoff = new Date(rows[0].date + "T00:00:00");
-      if (tf === "3Y") { cutoff = new Date(latestDt); cutoff.setFullYear(cutoff.getFullYear() - 3); }
-      else if (tf === "1Y") { cutoff = new Date(latestDt); cutoff.setFullYear(cutoff.getFullYear() - 1); }
-      else if (tf === "YTD") { cutoff = new Date(latestDt.getFullYear(), 0, 1); }
-      const filtered = rows.filter(r => new Date(r.date + "T00:00:00") >= cutoff);
-      return filtered.length ? filtered : rows;
+    function downloadTextFile(filename, text) {
+      const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
-    function getAccountData(acct) {
-      const isAlly = acct === "Ally";
-      let histRows = state.liveHistory
-        .filter(r => r.account === acct && r.value > 0)
-        .sort((a, b) => a.date.localeCompare(b.date))
-        .map(r => ({ ...r }));
-
-      let depRows = state.liveDeposits
-        .filter(d => d.account === acct && !Number.isNaN(d.amount) && d.amount !== 0)
-        .sort((a, b) => a.date.localeCompare(b.date));
-
-      const acctHoldings = state.liveHoldings.filter(h => h.account === acct);
-      const liveMktVal = acctHoldings.length
-        ? acctHoldings.reduce((acc, h) => acc + (h.shares * h.price), 0)
-        : null;
-
-      if (liveMktVal !== null && liveMktVal > 0 && histRows.length) {
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const last = histRows[histRows.length - 1];
-        if (last.date === todayStr) last.value = Number(liveMktVal.toFixed(2));
-        else histRows.push({
-          date: todayStr,
-          account: acct,
-          value: Number(liveMktVal.toFixed(2)),
-          sp500: last.sp500,
-          nasdaq: last.nasdaq,
-          dow: last.dow
-        });
-      }
-
-      const startHistDate = histRows.length ? histRows[0].date : "2020-01-01";
-      const baseCapital = isAlly ? (histRows.length ? histRows[0].value : 0) : 0;
-      let cumDep = baseCapital;
-      let depIdx = 0;
-
-      const enriched = histRows.map(pt => {
-        while (depIdx < depRows.length && depRows[depIdx].date <= pt.date) {
-          if (!(isAlly && depRows[depIdx].date === startHistDate)) cumDep += depRows[depIdx].amount;
-          depIdx++;
-        }
-        return { ...pt, capital: Number(cumDep.toFixed(2)) };
+    function getDividendMapByTicker(acct) {
+      const map = {};
+      state.dividends.forEach(d => {
+        if (acct !== "Combined" && d.account !== acct) return;
+        const key = (d.ticker || "UNSPECIFIED").toUpperCase();
+        if (!map[key]) map[key] = { ticker: key, count: 0, total: 0 };
+        map[key].count += 1;
+        map[key].total = Number((map[key].total + Number(d.amount)).toFixed(2));
       });
-
-      const totalCapital = baseCapital + depRows
-        .filter(d => !(isAlly && d.date === startHistDate))
-        .reduce((s, d) => s + d.amount, 0);
-
-      const currentValue = liveMktVal !== null && liveMktVal > 0
-        ? liveMktVal
-        : (enriched.length ? enriched[enriched.length - 1].value : 0);
-
-      const totalGain = currentValue - totalCapital;
-      const simpleRoi = totalCapital > 0 ? (totalGain / totalCapital) * 100 : 0;
-      const multiplier = totalCapital > 0 ? currentValue / totalCapital : 1;
-
-      const cfs = [];
-      if (isAlly && enriched.length) cfs.push({ date: new Date(enriched[0].date + "T00:00:00"), amount: -enriched[0].value });
-      depRows.forEach(d => {
-        if (!(isAlly && d.date === startHistDate)) cfs.push({ date: new Date(d.date + "T00:00:00"), amount: -d.amount });
-      });
-      if (enriched.length) cfs.push({ date: new Date(enriched[enriched.length - 1].date + "T00:00:00"), amount: currentValue });
-      const xirr = calcXIRR(cfs);
-
-      const validIdxRows = enriched.filter(r => r.sp500 > 0 && r.nasdaq > 0 && r.dow > 0);
-      let spSh = isAlly && validIdxRows.length ? validIdxRows[0].value / validIdxRows[0].sp500 : 0;
-      let nqSh = isAlly && validIdxRows.length ? validIdxRows[0].value / validIdxRows[0].nasdaq : 0;
-      let djSh = isAlly && validIdxRows.length ? validIdxRows[0].value / validIdxRows[0].dow : 0;
-
-      const depsToModel = isAlly ? depRows.filter(d => d.date > startHistDate) : depRows;
-      depsToModel.forEach(d => {
-        const ref = validIdxRows.slice().reverse().find(r => r.date <= d.date) || validIdxRows[0];
-        if (ref) {
-          spSh += d.amount / ref.sp500;
-          nqSh += d.amount / ref.nasdaq;
-          djSh += d.amount / ref.dow;
-        }
-      });
-
-      const lastIdx = validIdxRows[validIdxRows.length - 1] || { sp500: 1, nasdaq: 1, dow: 1 };
-      let peak = 0, maxDD = 0, upCount = 0, totalMoves = 0;
-      let bestMove = { pct: -999 }, worstMove = { pct: 999 };
-
-      for (let i = 1; i < enriched.length; i++) {
-        const prev = enriched[i - 1].value;
-        const curr = enriched[i].value;
-        const depBetween = depRows
-          .filter(d => d.date > enriched[i - 1].date && d.date <= enriched[i].date)
-          .reduce((s, d) => s + d.amount, 0);
-        const adjPrev = prev + depBetween;
-        if (adjPrev > 0) {
-          const ret = ((curr - adjPrev) / adjPrev) * 100;
-          if (Math.abs(ret) < 45) {
-            totalMoves++;
-            if (ret > 0) upCount++;
-            if (ret > bestMove.pct) bestMove = { pct: ret };
-            if (ret < worstMove.pct) worstMove = { pct: ret };
-          }
-        }
-        if (curr > peak) peak = curr;
-        if (peak > 0) {
-          const dd = ((curr - peak) / peak) * 100;
-          if (dd < maxDD) maxDD = dd;
-        }
-      }
-
-      return {
-        account: acct,
-        rows: enriched,
-        deposits: depRows,
-        currentValue,
-        totalCapital,
-        totalGain,
-        simpleRoi,
-        multiplier,
-        xirr,
-        ghostSP: spSh * lastIdx.sp500,
-        ghostNQ: nqSh * lastIdx.nasdaq,
-        ghostDJ: djSh * lastIdx.dow,
-        maxDD,
-        winRate: totalMoves > 0 ? (upCount / totalMoves) * 100 : 0,
-        bestMove,
-        worstMove,
-        startDate: enriched.length ? enriched[0].date : "-",
-        endDate: enriched.length ? enriched[enriched.length - 1].date : "-"
-      };
+      return map;
     }
 
-    function getCombinedData() {
-      const perAcct = ACCOUNT_ORDER.map(getAccountData);
-      const dateSet = new Set();
-      perAcct.forEach(a => a.rows.forEach(r => dateSet.add(r.date)));
-      const dates = Array.from(dateSet).sort();
-
-      const lastByAcct = {};
-      perAcct.forEach(a => { lastByAcct[a.account] = { value: 0, capital: 0, sp500: null, nasdaq: null, dow: null }; });
-
-      const mergedRows = dates.map(dt => {
-        let sumVal = 0, sumCap = 0, sp = null, nq = null, dj = null;
-        perAcct.forEach(a => {
-          const match = a.rows.find(r => r.date === dt);
-          if (match) lastByAcct[a.account] = match;
-          const cur = lastByAcct[a.account];
-          sumVal += cur.value || 0;
-          sumCap += cur.capital || 0;
-          if (cur.sp500) sp = cur.sp500;
-          if (cur.nasdaq) nq = cur.nasdaq;
-          if (cur.dow) dj = cur.dow;
-        });
-        return { date: dt, value: Number(sumVal.toFixed(2)), capital: Number(sumCap.toFixed(2)), sp500: sp, nasdaq: nq, dow: dj };
+    function summarizeAccount(acct) {
+      const rows = acct === "Combined" ? state.holdings : state.holdings.filter(h => h.account === acct);
+      const divMap = getDividendMapByTicker(acct);
+      const enriched = rows.map(h => {
+        const mktVal = h.shares * h.price;
+        const costTot = h.shares * h.costBasis;
+        const gain = mktVal - costTot;
+        const divsRecd = divMap[h.ticker.toUpperCase()] ? divMap[h.ticker.toUpperCase()].total : 0;
+        return { ...h, mktVal, costTot, gain, divsRecd };
       });
+      const mktValue = enriched.reduce((s, r) => s + r.mktVal, 0);
+      const costBasis = enriched.reduce((s, r) => s + r.costTot, 0);
+      const totalGain = mktValue - costBasis;
+      const roiPct = costBasis > 0 ? (totalGain / costBasis) * 100 : 0;
+      const mult = costBasis > 0 ? mktValue / costBasis : 1;
 
-      const currentValue = perAcct.reduce((s, a) => s + a.currentValue, 0);
-      const totalCapital = perAcct.reduce((s, a) => s + a.totalCapital, 0);
-      const totalGain = currentValue - totalCapital;
-      const simpleRoi = totalCapital > 0 ? (totalGain / totalCapital) * 100 : 0;
-      const multiplier = totalCapital > 0 ? currentValue / totalCapital : 1;
-
-      const allCfs = [];
-      perAcct.forEach(a => {
-        const isAlly = a.account === "Ally";
-        const startDate = a.rows.length ? a.rows[0].date : "";
-        if (isAlly && a.rows.length) allCfs.push({ date: new Date(a.rows[0].date + "T00:00:00"), amount: -a.rows[0].value });
-        a.deposits.forEach(d => {
-          if (!(isAlly && d.date === startDate)) allCfs.push({ date: new Date(d.date + "T00:00:00"), amount: -d.amount });
-        });
-      });
-      if (mergedRows.length) allCfs.push({ date: new Date(mergedRows[mergedRows.length - 1].date + "T00:00:00"), amount: currentValue });
-
-      return {
-        account: "Combined",
-        rows: mergedRows,
-        deposits: perAcct.flatMap(a => a.deposits),
-        currentValue,
-        totalCapital,
-        totalGain,
-        simpleRoi,
-        multiplier,
-        xirr: calcXIRR(allCfs),
-        ghostSP: perAcct.reduce((s, a) => s + a.ghostSP, 0),
-        ghostNQ: perAcct.reduce((s, a) => s + a.ghostNQ, 0),
-        ghostDJ: perAcct.reduce((s, a) => s + a.ghostDJ, 0),
-        maxDD: Math.min(...perAcct.map(a => a.maxDD)),
-        winRate: perAcct.reduce((s, a) => s + a.winRate, 0) / perAcct.length,
-        bestMove: perAcct.reduce((best, a) => a.bestMove.pct > best.pct ? a.bestMove : best, { pct: -999 }),
-        worstMove: perAcct.reduce((worst, a) => a.worstMove.pct < worst.pct ? a.worstMove : worst, { pct: 999 }),
-        startDate: mergedRows.length ? mergedRows[0].date : "-",
-        endDate: mergedRows.length ? mergedRows[mergedRows.length - 1].date : "-",
-        perAccount: perAcct
-      };
+      const filteredDivs = state.dividends.filter(d => acct === "Combined" || d.account === acct);
+      const divTotal = filteredDivs.reduce((s, d) => s + Number(d.amount), 0);
+      return { account: acct, positions: enriched, count: enriched.length, mktValue, costBasis, totalGain, roiPct, mult, divTotal, divCount: filteredDivs.length };
     }
 
     function renderAll() {
-      const combined = getCombinedData();
-      const active = state.account === "Combined" ? combined : getAccountData(state.account);
+      const perAcct = ACCOUNT_ORDER.map(summarizeAccount);
+      const active = summarizeAccount(state.account);
 
       document.getElementById("kpiAcctBadge").textContent = active.account;
-      document.getElementById("kpiValue").textContent = fmtUSD(active.currentValue);
-      document.getElementById("kpiMult").textContent = `${active.multiplier.toFixed(2)}x Money Multiplier`;
-      document.getElementById("kpiCapital").textContent = fmtUSD(active.totalCapital);
-      document.getElementById("kpiDepCount").textContent = `${active.deposits.length} logged deposits`;
+      document.getElementById("kpiValue").textContent = fmtUSD(active.mktValue);
+      document.getElementById("kpiMult").textContent = `${active.mult.toFixed(2)}x vs Cost Basis`;
+      document.getElementById("kpiCapital").textContent = fmtUSD(active.costBasis);
+      document.getElementById("kpiDepCount").textContent = `${active.count} items (incl. cash)`;
+
+      document.getElementById("kpiDivTotal").textContent = fmtUSD(active.divTotal);
+      document.getElementById("kpiDivCount").textContent = `${active.divCount} payouts logged`;
 
       const gainEl = document.getElementById("kpiGain");
       gainEl.textContent = fmtUSD(active.totalGain, true);
-      gainEl.className = "kpi-value " + (active.totalGain >= 0 ? "val-emerald" : "val-rose");
-      document.getElementById("kpiRoi").textContent = `${fmtPct(active.simpleRoi, true)} Simple ROI`;
+      gainEl.className = "kpi-value " + (active.totalGain >= 0 ? "val-purple" : "val-rose");
+      document.getElementById("kpiRoi").textContent = `${fmtPct(active.roiPct, true)} Return`;
 
-      document.getElementById("kpiXirr").textContent = fmtPct(active.xirr, true);
-      document.getElementById("kpiSpan").textContent = `${active.startDate} → ${active.endDate}`;
+      document.getElementById("mainChartTitle").textContent = `${active.account}: Top Positions Market Value vs. Cost Basis`;
+      document.getElementById("holdingsTableTitle").textContent = `${active.account} Holdings, Cash & Dividends (${active.count})`;
+      document.getElementById("liveHoldingsCsvOutput").value = buildHoldingsCSV();
+      document.getElementById("liveDivCsvOutput").value = buildDividendsCSV();
 
-      const anyIdxOn = state.showSP || state.showNQ || state.showDJ;
-      document.getElementById("mainChartTitle").textContent = anyIdxOn
-        ? `${active.account}: Normalized Growth (Base = 100) vs. Selected Indices`
-        : `${active.account}: Market Value vs. Capital Invested`;
-
-      const tfRows = filterByTimeframe(active.rows, state.timeframe);
-      renderGrowthChart(active.account, tfRows, anyIdxOn);
-      renderAllocationChart(combined.perAccount);
-      renderAccountTable(combined.perAccount);
-      renderGhostTable(combined.perAccount, combined);
-      renderNormChart(active.account, tfRows);
-      renderArenaChart(combined.perAccount);
-      renderRiskTable(combined.perAccount, combined);
-      renderSimulator();
+      renderMainChart(active.positions);
+      renderAllocationChart(perAcct);
+      renderAccountTable(perAcct);
+      renderHoldingsTable(active.positions);
+      renderArenaChart(perAcct);
+      renderDividendsSection();
     }
 
-    function renderGrowthChart(acctLabel, rows, indexedMode) {
+    function renderMainChart(positions) {
       const ctx = document.getElementById("growthChart").getContext("2d");
       if (charts.growth) charts.growth.destroy();
-      if (!rows.length) return;
-
-      const labels = rows.map(r => r.date);
-      const datasets = [];
-
-      if (indexedMode) {
-        const bV = rows[0].value || 1;
-        const bSP = rows.find(r => r.sp500 > 0)?.sp500 || 1;
-        const bNQ = rows.find(r => r.nasdaq > 0)?.nasdaq || 1;
-        const bDJ = rows.find(r => r.dow > 0)?.dow || 1;
-
-        datasets.push({
-          label: `${acctLabel} (Base=100)`,
-          data: rows.map(r => Number(((r.value / bV) * 100).toFixed(2))),
-          borderColor: "#10b981",
-          backgroundColor: "rgba(16, 185, 129, 0.12)",
-          borderWidth: 2.5,
-          pointRadius: 0,
-          tension: 0.2
-        });
-        if (state.showSP) datasets.push({
-          label: "S&P 500 (Base=100)",
-          data: rows.map(r => r.sp500 ? Number(((r.sp500 / bSP) * 100).toFixed(2)) : null),
-          borderColor: "#f59e0b", borderWidth: 2, borderDash: [5, 4], pointRadius: 0, tension: 0.2
-        });
-        if (state.showNQ) datasets.push({
-          label: "NASDAQ (Base=100)",
-          data: rows.map(r => r.nasdaq ? Number(((r.nasdaq / bNQ) * 100).toFixed(2)) : null),
-          borderColor: "#d946ef", borderWidth: 2, borderDash: [3, 3], pointRadius: 0, tension: 0.2
-        });
-        if (state.showDJ) datasets.push({
-          label: "DJI (Base=100)",
-          data: rows.map(r => r.dow ? Number(((r.dow / bDJ) * 100).toFixed(2)) : null),
-          borderColor: "#f43f5e", borderWidth: 2, borderDash: [8, 4], pointRadius: 0, tension: 0.2
-        });
-      } else {
-        datasets.push({
-          label: "Market Value",
-          data: rows.map(r => r.value),
-          borderColor: "#10b981",
-          backgroundColor: "rgba(16, 185, 129, 0.18)",
-          fill: "+1", borderWidth: 2.5, pointRadius: 0, tension: 0.2
-        });
-        datasets.push({
-          label: "Capital Invested",
-          data: rows.map(r => r.capital),
-          borderColor: "#38bdf8",
-          borderDash: [4, 4], borderWidth: 2, pointRadius: 0, tension: 0.15
-        });
-      }
-
+      const sorted = positions.slice().sort((a, b) => b.mktVal - a.mktVal).slice(0, 15);
+      const labels = sorted.map(p => `${p.ticker} (${p.account})`);
+      const datasets = [
+        { label: "Market Value ($)", data: sorted.map(p => Number(p.mktVal.toFixed(2))), backgroundColor: "#10b981", borderRadius: 5 },
+        { label: "Cost Basis ($)", data: sorted.map(p => Number(p.costTot.toFixed(2))), backgroundColor: "#38bdf8", borderRadius: 5 }
+      ];
+      if (state.showSP) datasets.push({ label: "S&P 500 Ref", data: sorted.map(() => 100), type: "line", borderColor: "#f59e0b", borderDash: [5, 4], pointRadius: 0 });
+      if (state.showNQ) datasets.push({ label: "NASDAQ Ref", data: sorted.map(() => 100), type: "line", borderColor: "#d946ef", borderDash: [3, 3], pointRadius: 0 });
+      if (state.showDJ) datasets.push({ label: "DJI Ref", data: sorted.map(() => 100), type: "line", borderColor: "#f43f5e", borderDash: [8, 4], pointRadius: 0 });
       charts.growth = new Chart(ctx, {
-        type: "line",
-        data: { labels, datasets },
+        type: "bar", data: { labels, datasets },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: {
-            legend: { labels: { color: "#cbd5e1", boxWidth: 12, font: { size: 12 } } },
-            tooltip: {
-              callbacks: {
-                label: (c) => indexedMode
-                  ? `${c.dataset.label}: ${c.parsed.y?.toFixed(2)}`
-                  : `${c.dataset.label}: ${fmtUSD(c.parsed.y)}`
-              }
-            }
-          },
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
           scales: {
-            x: { ticks: { color: "#64748b", maxTicksLimit: 9 }, grid: { color: "rgba(30, 41, 59, 0.5)" } },
-            y: {
-              ticks: { color: "#94a3b8", callback: (v) => indexedMode ? v : "$" + Number(v).toLocaleString() },
-              grid: { color: "rgba(30, 41, 59, 0.65)" }
-            }
+            x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+            y: { ticks: { color: "#94a3b8", callback: v => "$" + Number(v).toLocaleString() }, grid: { color: "rgba(30,41,59,0.65)" } }
           }
         }
       });
     }
 
-    function renderAllocationChart(perAccount) {
+    function renderAllocationChart(perAcct) {
       const ctx = document.getElementById("allocationChart").getContext("2d");
       if (charts.alloc) charts.alloc.destroy();
       const palette = ["#10b981", "#38bdf8", "#a855f7", "#f59e0b", "#f43f5e"];
       charts.alloc = new Chart(ctx, {
         type: "doughnut",
-        data: {
-          labels: perAccount.map(a => a.account),
-          datasets: [{ data: perAccount.map(a => Number(a.currentValue.toFixed(2))), backgroundColor: palette, borderColor: "#0b1324", borderWidth: 2 }]
-        },
+        data: { labels: perAcct.map(a => a.account), datasets: [{ data: perAcct.map(a => Number(a.mktValue.toFixed(2))), backgroundColor: palette, borderColor: "#0b1324", borderWidth: 2 }] },
         options: {
           responsive: true, maintainAspectRatio: false, cutout: "62%",
-          onClick: (_, elements) => { if (elements?.length) setAccountFilter(perAccount[elements[0].index].account); },
+          onClick: (_, els) => { if (els?.length) setAccountFilter(perAcct[els[0].index].account); },
           plugins: { legend: { position: "right", labels: { color: "#cbd5e1" } } }
         }
       });
     }
 
-    function renderAccountTable(perAccount) {
-      document.getElementById("accountTableBody").innerHTML = perAccount.map(a => `
+    function renderAccountTable(perAcct) {
+      document.getElementById("accountTableBody").innerHTML = perAcct.map(a => `
         <tr class="clickable-row" onclick="setAccountFilter('${a.account}')">
-          <td><strong>${a.account}</strong></td>
-          <td class="num">${fmtUSD(a.currentValue)}</td>
-          <td class="num">${fmtUSD(a.totalCapital)}</td>
+          <td><strong>${a.account}</strong></td><td class="num">${a.count}</td>
+          <td class="num">${fmtUSD(a.costBasis)}</td><td class="num">${fmtUSD(a.mktValue)}</td>
           <td class="num" style="color:${a.totalGain >= 0 ? '#10b981' : '#f43f5e'};">${fmtUSD(a.totalGain, true)}</td>
-          <td class="num" style="color:#c084fc;">${fmtPct(a.xirr, true)}</td>
         </tr>
       `).join("");
     }
 
-    function renderGhostTable(perAccount, combined) {
-      document.getElementById("ghostTableBody").innerHTML = [...perAccount, combined].map(a => {
-        const dSP = a.currentValue - a.ghostSP, dNQ = a.currentValue - a.ghostNQ, dDJ = a.currentValue - a.ghostDJ;
-        return `<tr>
-          <td><strong>${a.account}</strong></td>
-          <td class="num">${fmtUSD(a.currentValue)}</td>
-          <td class="num">${fmtUSD(a.ghostSP)}</td>
-          <td class="num" style="color:${dSP >= 0 ? '#10b981' : '#f43f5e'};">${fmtUSD(dSP, true)}</td>
-          <td class="num">${fmtUSD(a.ghostNQ)}</td>
-          <td class="num" style="color:${dNQ >= 0 ? '#10b981' : '#f43f5e'};">${fmtUSD(dNQ, true)}</td>
-          <td class="num">${fmtUSD(a.ghostDJ)}</td>
-          <td class="num" style="color:${dDJ >= 0 ? '#10b981' : '#f43f5e'};">${fmtUSD(dDJ, true)}</td>
-        </tr>`;
-      }).join("");
+    function renderHoldingsTable(positions) {
+      const sorted = positions.slice().sort((a, b) => b.mktVal - a.mktVal);
+      document.getElementById("holdingsTableBody").innerHTML = sorted.map(p => `
+        <tr>
+          <td>${p.account}</td><td><strong>${p.ticker}</strong></td><td class="num">${p.shares}</td>
+          <td class="num">${fmtUSD(p.costBasis)}</td><td class="num">${fmtUSD(p.price)}</td>
+          <td class="num">${fmtUSD(p.mktVal)}</td>
+          <td class="num" style="color:#10b981;">${fmtUSD(p.divsRecd)}</td>
+          <td class="num" style="color:${p.gain >= 0 ? '#10b981' : '#f43f5e'};">${fmtUSD(p.gain, true)}</td>
+        </tr>
+      `).join("");
     }
 
-    function renderNormChart(acctLabel, rows) {
-      const ctx = document.getElementById("normChart").getContext("2d");
-      if (charts.norm) charts.norm.destroy();
-      if (!rows.length) return;
-      const bV = rows[0].value || 1;
-      const bSP = rows.find(r => r.sp500 > 0)?.sp500 || 1;
-      const bNQ = rows.find(r => r.nasdaq > 0)?.nasdaq || 1;
-      const bDJ = rows.find(r => r.dow > 0)?.dow || 1;
-      charts.norm = new Chart(ctx, {
-        type: "line",
-        data: {
-          labels: rows.map(r => r.date),
-          datasets: [
-            { label: `${acctLabel} (Base=100)`, data: rows.map(r => Number(((r.value / bV) * 100).toFixed(2))), borderColor: "#10b981", borderWidth: 2.5, pointRadius: 0 },
-            { label: "S&P 500", data: rows.map(r => r.sp500 ? Number(((r.sp500 / bSP) * 100).toFixed(2)) : null), borderColor: "#f59e0b", borderWidth: 1.8, borderDash: [5, 4], pointRadius: 0 },
-            { label: "NASDAQ", data: rows.map(r => r.nasdaq ? Number(((r.nasdaq / bNQ) * 100).toFixed(2)) : null), borderColor: "#d946ef", borderWidth: 1.8, borderDash: [3, 3], pointRadius: 0 },
-            { label: "DJI", data: rows.map(r => r.dow ? Number(((r.dow / bDJ) * 100).toFixed(2)) : null), borderColor: "#f43f5e", borderWidth: 1.8, borderDash: [8, 4], pointRadius: 0 }
-          ]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: { legend: { labels: { color: "#cbd5e1" } } },
-          scales: {
-            x: { ticks: { color: "#64748b", maxTicksLimit: 9 }, grid: { color: "rgba(30,41,59,0.5)" } },
-            y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.65)" } }
-          }
-        }
-      });
-    }
-
-    function renderArenaChart(perAccount) {
+    function renderArenaChart(perAcct) {
       const ctx = document.getElementById("arenaChart").getContext("2d");
       if (charts.arena) charts.arena.destroy();
-      const s = perAccount.filter(a => a.account.startsWith("Schwab"));
       charts.arena = new Chart(ctx, {
         type: "bar",
         data: {
-          labels: s.map(a => a.account),
+          labels: perAcct.map(a => a.account),
           datasets: [
-            { label: "Current Value ($)", data: s.map(a => Number(a.currentValue.toFixed(2))), backgroundColor: "#38bdf8", borderRadius: 6 },
-            { label: "Capital Invested ($)", data: s.map(a => Number(a.totalCapital.toFixed(2))), backgroundColor: "#64748b", borderRadius: 6 },
-            { label: "Total Gain ($)", data: s.map(a => Number(a.totalGain.toFixed(2))), backgroundColor: "#10b981", borderRadius: 6 }
+            { label: "Total Value ($)", data: perAcct.map(a => Number(a.mktValue.toFixed(2))), backgroundColor: "#38bdf8", borderRadius: 6 },
+            { label: "Cost Basis ($)", data: perAcct.map(a => Number(a.costBasis.toFixed(2))), backgroundColor: "#64748b", borderRadius: 6 },
+            { label: "Dividends Rec'd ($)", data: perAcct.map(a => Number(a.divTotal.toFixed(2))), backgroundColor: "#10b981", borderRadius: 6 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
           plugins: { legend: { labels: { color: "#cbd5e1" } } },
-          scales: {
-            x: { ticks: { color: "#cbd5e1" }, grid: { display: false } },
-            y: { ticks: { color: "#94a3b8", callback: v => "$" + Number(v).toLocaleString() }, grid: { color: "rgba(30,41,59,0.65)" } }
-          }
+          scales: { x: { ticks: { color: "#cbd5e1" }, grid: { display: false } }, y: { ticks: { color: "#94a3b8", callback: v => "$" + Number(v).toLocaleString() }, grid: { color: "rgba(30,41,59,0.65)" } } }
         }
       });
     }
 
-    function renderRiskTable(perAccount, combined) {
-      document.getElementById("riskTableBody").innerHTML = [...perAccount, combined].map(a => `
+    function renderDividendsSection() {
+      const filtered = state.dividends.filter(d => state.account === "Combined" || d.account === state.account);
+
+      const byYr = {};
+      filtered.forEach(d => { byYr[d.year] = Number(((byYr[d.year] || 0) + Number(d.amount)).toFixed(2)); });
+      const yrs = Object.keys(byYr).sort();
+
+      const ctx = document.getElementById("divYearChart").getContext("2d");
+      if (charts.divYr) charts.divYr.destroy();
+      charts.divYr = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: yrs,
+          datasets: [{ label: "Dividends Received ($)", data: yrs.map(y => byYr[y]), backgroundColor: "#10b981", borderRadius: 5 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+            y: { ticks: { color: "#94a3b8", callback: v => "$" + Number(v).toLocaleString() }, grid: { color: "rgba(30,41,59,0.65)" } }
+          }
+        }
+      });
+
+      const divMap = getDividendMapByTicker(state.account);
+      const tickerList = Object.values(divMap).sort((a, b) => b.total - a.total);
+      document.getElementById("divByTickerBody").innerHTML = tickerList.map(item => `
         <tr>
-          <td><strong>${a.account}</strong></td>
-          <td class="num">${a.rows.length}</td>
-          <td class="num" style="color:#10b981;">${fmtPct(a.simpleRoi, true)}</td>
-          <td class="num" style="color:#c084fc;">${fmtPct(a.xirr, true)}</td>
-          <td class="num" style="color:#f43f5e;">${fmtPct(a.maxDD)}</td>
-          <td class="num">${a.winRate.toFixed(1)}%</td>
-          <td class="num" style="color:#10b981;">${a.bestMove.pct > -900 ? fmtPct(a.bestMove.pct, true) : "-"}</td>
-          <td class="num" style="color:#f43f5e;">${a.worstMove.pct < 900 ? fmtPct(a.worstMove.pct, true) : "-"}</td>
+          <td><strong>${item.ticker}</strong></td>
+          <td class="num">${item.count}</td>
+          <td class="num" style="color:#10b981;"><strong>${fmtUSD(item.total)}</strong></td>
         </tr>
       `).join("");
+
+      const reversed = filtered.slice().reverse().slice(0, 100);
+      document.getElementById("divLogTitle").textContent = `Dividend Payout Log (${filtered.length} total entries in ${state.account})`;
+      document.getElementById("divLogBody").innerHTML = reversed.map(d => {
+        const realIdx = state.dividends.indexOf(d);
+        return `
+          <tr>
+            <td>${d.year}</td>
+            <td>${d.account}</td>
+            <td><strong>${d.ticker}</strong></td>
+            <td class="num" style="color:#10b981;">${fmtUSD(d.amount, true)}</td>
+            <td class="num"><button class="btn btn-danger" style="padding:2px 8px; font-size:0.74rem;" onclick="deleteDividend(${realIdx})">Delete</button></td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    function renderSimulator() {
-      const startVal = Number(document.getElementById("simStart").value);
-      const monthlyDca = Number(document.getElementById("simDca").value);
-      const annualRate = Number(document.getElementById("simRate").value) / 100;
-      document.getElementById("simStartLabel").textContent = "$" + startVal.toLocaleString();
-      document.getElementById("simDcaLabel").textContent = "$" + monthlyDca.toLocaleString() + "/mo";
-      document.getElementById("simRateLabel").textContent = (annualRate * 100).toFixed(1) + "%";
-
-      const years = 15, labels = [], projVals = [], contribVals = [];
-      let bal = startVal, contrib = startVal;
-      const rMonthly = annualRate / 12;
-      const targets = [100000, 250000, 500000, 1000000], etaMonths = targets.map(() => null);
-
-      for (let m = 0; m <= years * 12; m++) {
-        if (m > 0) { bal = bal * (1 + rMonthly) + monthlyDca; contrib += monthlyDca; }
-        targets.forEach((t, idx) => { if (etaMonths[idx] === null && bal >= t) etaMonths[idx] = m; });
-        if (m % 12 === 0) { labels.push(`Yr ${m / 12}`); projVals.push(Math.round(bal)); contribVals.push(Math.round(contrib)); }
+    function addCashForAccount(acct, amt) {
+      let cashRow = state.holdings.find(r => r.account === acct && r.ticker === "CASH");
+      if (!cashRow) {
+        cashRow = { account: acct, ticker: "CASH", shares: 1, costBasis: 0, price: 0, dayChangePct: 0 };
+        state.holdings.push(cashRow);
       }
+      const nextCash = Number((cashRow.price + amt).toFixed(2));
+      cashRow.price = nextCash;
+      cashRow.costBasis = nextCash;
+    }
 
-      const ctx = document.getElementById("simChart").getContext("2d");
-      if (charts.sim) charts.sim.destroy();
-      charts.sim = new Chart(ctx, {
-        type: "line",
-        data: {
-          labels,
-          datasets: [
-            { label: "Projected Value", data: projVals, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.14)", fill: true, borderWidth: 2.5, pointRadius: 2 },
-            { label: "Total Contributions", data: contribVals, borderColor: "#38bdf8", borderDash: [4, 4], borderWidth: 2, pointRadius: 0 }
-          ]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: "#cbd5e1" } } },
-          scales: {
-            x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.5)" } },
-            y: { ticks: { color: "#94a3b8", callback: v => "$" + Number(v).toLocaleString() }, grid: { color: "rgba(30,41,59,0.65)" } }
-          }
-        }
-      });
-
-      document.getElementById("milestoneCards").innerHTML = targets.map((t, i) => {
-        const mos = etaMonths[i];
-        const etaText = mos === 0 ? "Reached" : mos !== null ? `${(mos / 12).toFixed(1)} yrs (${mos} mos)` : `> ${years} yrs`;
-        return `<div class="milestone-card"><div class="milestone-target">$${(t / 1000).toLocaleString()}K</div><div class="milestone-eta">${etaText}</div></div>`;
-      }).join("");
+    function deleteDividend(idx) {
+      if (idx < 0 || idx >= state.dividends.length) return;
+      state.dividends.splice(idx, 1);
+      localStorage.setItem(STORAGE_KEYS.dividends, JSON.stringify(state.dividends));
+      renderAll();
     }
 
     function setAccountFilter(acct) {
       state.account = acct;
       document.querySelectorAll("#accountFilterGroup .pill").forEach(btn => btn.classList.toggle("active", btn.dataset.acct === acct));
-      renderAll();
-    }
-
-    function setTimeframeFilter(tf) {
-      state.timeframe = tf;
-      document.querySelectorAll("#tfFilterGroup .pill").forEach(btn => btn.classList.toggle("active", btn.dataset.tf === tf));
       renderAll();
     }
 
@@ -1357,135 +655,99 @@
     });
 
     document.querySelectorAll("#accountFilterGroup .pill").forEach(btn => btn.addEventListener("click", () => setAccountFilter(btn.dataset.acct)));
-    document.querySelectorAll("#tfFilterGroup .pill").forEach(btn => btn.addEventListener("click", () => setTimeframeFilter(btn.dataset.tf)));
     document.getElementById("toggleSP").addEventListener("click", function () { state.showSP = !state.showSP; this.classList.toggle("active-sp", state.showSP); renderAll(); });
     document.getElementById("toggleNQ").addEventListener("click", function () { state.showNQ = !state.showNQ; this.classList.toggle("active-nq", state.showNQ); renderAll(); });
     document.getElementById("toggleDJ").addEventListener("click", function () { state.showDJ = !state.showDJ; this.classList.toggle("active-dj", state.showDJ); renderAll(); });
-    ["simStart", "simDca", "simRate"].forEach(id => document.getElementById(id).addEventListener("input", renderSimulator));
+
+    document.getElementById("downloadHoldingsCsvBtn").addEventListener("click", () => downloadTextFile("Holdings_Updated.csv", buildHoldingsCSV()));
+    document.getElementById("downloadDivsCsvBtn").addEventListener("click", () => downloadTextFile("Dividends_Received_Log.csv", buildDividendsCSV()));
+    document.getElementById("copyHoldingsCsvBtn").addEventListener("click", () => navigator.clipboard?.writeText(buildHoldingsCSV()));
+    document.getElementById("copyDivCsvBtn").addEventListener("click", () => navigator.clipboard?.writeText(buildDividendsCSV()));
+
+    document.getElementById("divForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entry = {
+        year: parseInt(document.getElementById("divYear").value, 10) || 2026,
+        account: document.getElementById("divAccount").value,
+        ticker: document.getElementById("divTicker").value.trim().toUpperCase() || "UNSPECIFIED",
+        amount: parseFloat(document.getElementById("divAmount").value)
+      };
+      if (Number.isNaN(entry.amount) || entry.amount <= 0) return;
+      state.dividends.push(entry);
+      if (document.getElementById("divAddToCash").checked) {
+        addCashForAccount(entry.account, entry.amount);
+        localStorage.setItem(STORAGE_KEYS.holdings, JSON.stringify(state.holdings));
+      }
+      localStorage.setItem(STORAGE_KEYS.dividends, JSON.stringify(state.dividends));
+      document.getElementById("statusText").textContent = `Logged ${fmtUSD(entry.amount)} dividend for ${entry.ticker} (${entry.account}) and updated CSVs.`;
+      document.getElementById("divTicker").value = "";
+      document.getElementById("divAmount").value = "";
+      renderAll();
+    });
+
+    document.getElementById("tradeForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const acct = document.getElementById("trAccount").value;
+      const side = document.getElementById("trSide").value;
+      const tkr = document.getElementById("trTicker").value.trim().toUpperCase();
+      const sh = parseFloat(document.getElementById("trShares").value);
+      const pr = parseFloat(document.getElementById("trPrice").value);
+      if (!tkr || sh <= 0 || pr <= 0) return;
+
+      const gross = sh * pr;
+      addCashForAccount(acct, side === "BUY" ? -gross : gross);
+      let pos = state.holdings.find(r => r.account === acct && r.ticker === tkr && r.ticker !== "CASH");
+      if (side === "BUY") {
+        if (pos) {
+          const prevCost = pos.shares * pos.costBasis;
+          const nextSh = Number((pos.shares + sh).toFixed(6));
+          pos.costBasis = nextSh > 0 ? Number(((prevCost + gross) / nextSh).toFixed(4)) : 0;
+          pos.shares = nextSh;
+          pos.price = pr;
+        } else {
+          state.holdings.push({ account: acct, ticker: tkr, shares: sh, costBasis: pr, price: pr, dayChangePct: 0 });
+        }
+      } else if (pos) {
+        const rem = Number((pos.shares - sh).toFixed(6));
+        if (rem <= 0) state.holdings = state.holdings.filter(r => r !== pos);
+        else { pos.shares = rem; pos.price = pr; }
+      }
+      localStorage.setItem(STORAGE_KEYS.holdings, JSON.stringify(state.holdings));
+      document.getElementById("statusText").textContent = `Applied ${side} ${sh} ${tkr} in ${acct} and updated cash & CSV.`;
+      document.getElementById("trTicker").value = "";
+      document.getElementById("trShares").value = "";
+      document.getElementById("trPrice").value = "";
+      renderAll();
+    });
 
     const modal = document.getElementById("sheetsModal");
     document.getElementById("openSheetsModalBtn").addEventListener("click", () => {
       document.getElementById("csvHoldingsUrl").value = localStorage.getItem(STORAGE_KEYS.holdingsUrl) || DEFAULT_CSV_URLS.holdingsUrl;
-      document.getElementById("csvHistoryUrl").value = localStorage.getItem(STORAGE_KEYS.historyUrl) || DEFAULT_CSV_URLS.historyUrl;
-      document.getElementById("csvDepositsUrl").value = localStorage.getItem(STORAGE_KEYS.depositsUrl) || DEFAULT_CSV_URLS.depositsUrl;
+      document.getElementById("webhookUrlInput").value = localStorage.getItem(STORAGE_KEYS.webhookUrl) || "";
       modal.classList.add("open");
     });
     document.getElementById("closeSheetsModalBtn").addEventListener("click", () => modal.classList.remove("open"));
-
-    async function syncFromSheets(hUrl, histUrl, depUrl) {
-      const statusEl = document.getElementById("statusText");
-      statusEl.textContent = "Syncing published CSV feeds from Google Sheets...";
-
-      if (hUrl) {
-        const res = await fetch(hUrl);
-        const rows = parseCSV(await res.text());
-        state.liveHoldings = rows.map(r => ({
-          account: (r.account || "").trim(),
-          ticker: (r.ticker || r.symbol || "").trim().toUpperCase(),
-          shares: parseFloat((r.shares || r.qty || "0").replace(/[$,]/g, "")) || 0,
-          costBasis: parseFloat((r.costbasis || "0").replace(/[$,]/g, "")) || 0,
-          price: parseFloat((r.price || r.lastprice || "0").replace(/[$,]/g, "")) || 0,
-          dayChangePct: parseFloat((r.daychangepct || "0").replace(/[%]/g, "")) || 0
-        })).filter(x => x.account && x.ticker && x.shares > 0);
-        localStorage.setItem(STORAGE_KEYS.liveHoldings, JSON.stringify(state.liveHoldings));
-      }
-
-      if (histUrl) {
-        const res = await fetch(histUrl);
-        const rows = parseCSV(await res.text());
-        state.liveHistory = rows.map(r => ({
-          date: (r.date || "").slice(0, 10),
-          account: (r.account || "").trim(),
-          value: parseFloat((r.value || "0").replace(/[$,]/g, "")) || 0,
-          sp500: parseFloat((r.sp500 || "0").replace(/[,]/g, "")) || 0,
-          nasdaq: parseFloat((r.nasdaq || "0").replace(/[,]/g, "")) || 0,
-          dow: parseFloat((r.dow || r.dji || "0").replace(/[,]/g, "")) || 0
-        })).filter(x => x.date && x.account);
-        localStorage.setItem(STORAGE_KEYS.liveHistory, JSON.stringify(state.liveHistory));
-      }
-
-      if (depUrl) {
-        const res = await fetch(depUrl);
-        const rows = parseCSV(await res.text());
-        state.liveDeposits = rows.map(r => ({
-          date: (r.date || "").slice(0, 10),
-          account: (r.account || "").trim(),
-          amount: parseFloat((r.amount || r.deposit || "0").replace(/[$,]/g, "")) || 0
-        })).filter(x => x.date && x.account && x.amount !== 0);
-        localStorage.setItem(STORAGE_KEYS.liveDeposits, JSON.stringify(state.liveDeposits));
-      }
-
-      statusEl.textContent = `Live Google Sheets sync complete (${new Date().toLocaleTimeString()}).`;
-      renderAll();
-    }
-
-    document.getElementById("saveSyncSheetsBtn").addEventListener("click", async () => {
-      const hUrl = document.getElementById("csvHoldingsUrl").value.trim();
-      const histUrl = document.getElementById("csvHistoryUrl").value.trim();
-      const depUrl = document.getElementById("csvDepositsUrl").value.trim();
-      localStorage.setItem(STORAGE_KEYS.holdingsUrl, hUrl);
-      localStorage.setItem(STORAGE_KEYS.historyUrl, histUrl);
-      localStorage.setItem(STORAGE_KEYS.depositsUrl, depUrl);
+    document.getElementById("saveSyncSheetsBtn").addEventListener("click", () => {
+      localStorage.setItem(STORAGE_KEYS.holdingsUrl, document.getElementById("csvHoldingsUrl").value.trim());
+      localStorage.setItem(STORAGE_KEYS.webhookUrl, document.getElementById("webhookUrlInput").value.trim());
       modal.classList.remove("open");
-      try {
-        await syncFromSheets(hUrl, histUrl, depUrl);
-      } catch (err) {
-        document.getElementById("statusText").textContent = "Could not fetch CSV URLs. Verify each tab is published to web as CSV.";
-      }
-    });
-
-    document.getElementById("resetDemoBtn").addEventListener("click", () => {
-      Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
-      state.liveHoldings = [];
-      state.liveHistory = [];
-      state.liveDeposits = [];
-      document.getElementById("statusText").textContent = "Cache cleared. Reload the page to re-sync from your Google Sheet.";
       renderAll();
     });
 
-    document.getElementById("xlsxFileInput").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
-      if (wb.Sheets["History"]) {
-        state.liveHistory = XLSX.utils.sheet_to_json(wb.Sheets["History"]).map(r => ({
-          date: String(r.Date || "").slice(0, 10),
-          account: String(r.Account || "").trim(),
-          value: Number(r.Value) || 0,
-          sp500: Number(r.SP500) || 0,
-          nasdaq: Number(r.NASDAQ) || 0,
-          dow: Number(r.DOW) || 0
-        })).filter(x => x.date && x.account);
-      }
-      if (wb.Sheets["Deposits"]) {
-        state.liveDeposits = XLSX.utils.sheet_to_json(wb.Sheets["Deposits"]).map(r => ({
-          date: String(r.Date || "").slice(0, 10),
-          account: String(r.Account || "").trim(),
-          amount: Number(r.Amount) || 0
-        })).filter(x => x.date && x.account && x.amount !== 0);
-      }
-      document.getElementById("statusText").textContent = `Loaded local file: ${file.name}`;
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+      state.holdings = BUILT_IN_HOLDINGS.slice();
+      state.dividends = BUILT_IN_DIVIDENDS.map(d => ({ year: d.y, account: "Ally", ticker: d.t || "UNSPECIFIED", amount: d.a }));
+      document.getElementById("statusText").textContent = "Reset to built-in 817 dividend entries and holdings/cash rows.";
       renderAll();
     });
 
     (function init() {
-      const savedH = localStorage.getItem(STORAGE_KEYS.liveHoldings);
-      const savedHist = localStorage.getItem(STORAGE_KEYS.liveHistory);
-      const savedDep = localStorage.getItem(STORAGE_KEYS.liveDeposits);
-      if (savedH) state.liveHoldings = JSON.parse(savedH);
-      if (savedHist) state.liveHistory = JSON.parse(savedHist);
-      if (savedDep) state.liveDeposits = JSON.parse(savedDep);
-
+      const sH = localStorage.getItem(STORAGE_KEYS.holdings);
+      const sD = localStorage.getItem(STORAGE_KEYS.dividends);
+      if (sH) { const arr = JSON.parse(sH); if (Array.isArray(arr) && arr.length) state.holdings = arr; }
+      if (sD) { const dArr = JSON.parse(sD); if (Array.isArray(dArr) && dArr.length) state.dividends = dArr; }
       renderAll();
-
-      const hUrl = localStorage.getItem(STORAGE_KEYS.holdingsUrl) || DEFAULT_CSV_URLS.holdingsUrl;
-      const histUrl = localStorage.getItem(STORAGE_KEYS.historyUrl) || DEFAULT_CSV_URLS.historyUrl;
-      const depUrl = localStorage.getItem(STORAGE_KEYS.depositsUrl) || DEFAULT_CSV_URLS.depositsUrl;
-      if (hUrl || histUrl || depUrl) {
-        syncFromSheets(hUrl, histUrl, depUrl).catch(() => {
-          document.getElementById("statusText").textContent = "Could not auto-sync CSVs. Check that each tab is published as CSV.";
-        });
-      }
     })();
   </script>
 </body>
