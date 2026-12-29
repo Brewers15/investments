@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investment Analytics Portal</title>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <!-- SheetJS for direct .xlsx upload fallback -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            terminal: {
+              bg: '#060b14',
+              card: '#0b1220',
+              border: '#1e293b',
+              hover: '#131d31',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #060b14;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #060b14; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+    input[type="range"] { accent-color: #10b981; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#060b14] text-slate-200 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-md rounded-xl border border-slate-700 bg-[#0b1220]/95 px-4 py-3 text-sm shadow-2xl backdrop-blur-md">
+    <div class="flex items-center gap-3">
+      <span id="toast-icon" class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">✓</span>
+      <p id="toast-msg" class="text-slate-100 leading-snug"></p>
+    </div>
+  </div>
+
+  <!-- Data Source Setup Modal -->
+  <div id="setup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-2xl border border-[#1e293b] bg-[#0b1220] p-6 shadow-2xl">
+      <div class="mb-4 flex items-start justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Connect Google Sheets (Published CSV Bridge)</h2>
+          <p class="mt-1 text-xs text-slate-400">Paste your 3 published CSV URLs. Links are stored only in your browser's <code class="rounded bg-slate-800 px-1 text-emerald-300">localStorage</code> — zero personal data is ever committed to GitHub.</p>
+        </div>
+        <button id="close-setup-modal" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white" aria-label="Close">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-300">1. Holdings CSV URL <span class="font-normal text-slate-500">(Account, Ticker, Shares, CostBasis, Price, DayChangePct)</span></label>
+          <input id="csv-holdings-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" class="w-full rounded-xl border border-[#1e293b] bg-[#060b14] px-3 py-2.5 text-xs text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-300">2. History CSV URL <span class="font-normal text-slate-500">(Date, Account, Value, SP500, NASDAQ, DOW)</span></label>
+          <input id="csv-history-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" class="w-full rounded-xl border border-[#1e293b] bg-[#060b14] px-3 py-2.5 text-xs text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-300">3. Deposits CSV URL <span class="font-normal text-slate-500">(Date, Account, Amount)</span></label>
+          <input id="csv-deposits-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" class="w-full rounded-xl border border-[#1e293b] bg-[#060b14] px-3 py-2.5 text-xs text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-col gap-2.5 border-t border-[#1e293b] pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-load-demo" class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">
+            Load Demo Data
+          </button>
+          <button id="btn-clear-data" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20">
+            Clear Saved Data
+          </button>
+        </div>
+        <button id="btn-save-sync" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-bold text-[#060b14] shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400">
+          Save &amp; Sync Live Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 border-b border-[#1e293b] bg-[#060b14]/90 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 shadow-lg shadow-emerald-500/10">
+            <svg class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-white sm:text-xl">Investment Analytics Portal</h1>
+            <p id="header-subtitle" class="text-xs text-slate-400">No data connected &bull; Demo preview available</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="open-setup-modal" class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            Connect Google Sheets
+          </button>
+
+          <input type="file" id="xlsx-upload" accept=".xlsx,.xls" class="hidden" />
+          <label for="xlsx-upload" class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1e293b] bg-[#0b1220] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-[#131d31]">
+            <svg class="h-4 w-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Upload Investments.xlsx
+          </label>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="-mb-px flex space-x-1 overflow-x-auto pb-1 sm:space-x-2" aria-label="Tabs">
+        <button data-tab="overview" class="tab-btn whitespace-nowrap rounded-t-xl border-b-2 border-emerald-500 bg-[#0b1220] px-4 py-2.5 text-sm font-semibold text-emerald-400 transition">Overview &amp; Growth</button>
+        <button data-tab="benchmark" class="tab-btn whitespace-nowrap rounded-t-xl border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:border-slate-700 hover:text-slate-200">Benchmark Ghost (What-If)</button>
+        <button data-tab="arena" class="tab-btn whitespace-nowrap rounded-t-xl border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:border-slate-700 hover:text-slate-200">Account Arena</button>
+        <button data-tab="stats" class="tab-btn whitespace-nowrap rounded-t-xl border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:border-slate-700 hover:text-slate-200">Deep Stats &amp; Risk Lab</button>
+        <button data-tab="simulator" class="tab-btn whitespace-nowrap rounded-t-xl border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:border-slate-700 hover:text-slate-200">Milestone &amp; DCA Simulator</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- ==================== TAB 1: OVERVIEW & GROWTH ==================== -->
+    <section id="tab-overview" class="tab-panel space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Portfolio Value</span>
+            <span id="kpi-acct-badge" class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400">Combined</span>
+          </div>
+          <p id="kpi-value" class="mt-2 text-2xl font-extrabold text-white tabular-nums sm:text-3xl">$0.00</p>
+          <p id="kpi-multiplier" class="mt-1 text-xs text-slate-400 tabular-nums">0.00x Money Multiplier</p>
+        </div>
+
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Capital Invested</span>
+          <p id="kpi-capital" class="mt-2 text-2xl font-extrabold text-sky-400 tabular-nums sm:text-3xl">$0.00</p>
+          <p id="kpi-deposits" class="mt-1 text-xs text-slate-400 tabular-nums">0 logged deposits</p>
+        </div>
+
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Market Gain</span>
+          <p id="kpi-gain" class="mt-2 text-2xl font-extrabold text-emerald-400 tabular-nums sm:text-3xl">+$0.00</p>
+          <p id="kpi-roi" class="mt-1 text-xs font-semibold text-emerald-400/90 tabular-nums">+0.00% Simple ROI</p>
+        </div>
+
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Annualized XIRR</span>
+          <p id="kpi-xirr" class="mt-2 text-2xl font-extrabold text-purple-400 tabular-nums sm:text-3xl">0.00%</p>
+          <p id="kpi-span" class="mt-1 text-xs text-slate-400 tabular-nums">Money-Weighted Return</p>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="flex flex-col gap-3 rounded-2xl border border-[#1e293b] bg-[#0b1220]/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-wrap items-center gap-2" id="overview-account-pills">
+          <button data-acct="Combined" class="acct-pill rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-[#060b14] transition">Combined</button>
+          <button data-acct="Ally" class="acct-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Ally</button>
+          <button data-acct="Schwab-1" class="acct-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Schwab-1</button>
+          <button data-acct="Schwab-P" class="acct-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Schwab-P</button>
+          <button data-acct="Schwab-A" class="acct-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Schwab-A</button>
+          <button data-acct="Schwab-B" class="acct-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Schwab-B</button>
+        </div>
+        <div class="flex items-center gap-1 self-start rounded-xl bg-[#060b14] border border-[#1e293b] p-1 sm:self-auto" id="overview-tf-pills">
+          <button data-tf="ALL" class="tf-pill rounded-lg bg-slate-800 px-3 py-1 text-xs font-semibold text-white">All</button>
+          <button data-tf="3Y" class="tf-pill rounded-lg px-3 py-1 text-xs font-medium text-slate-400 hover:text-white">3Y</button>
+          <button data-tf="1Y" class="tf-pill rounded-lg px-3 py-1 text-xs font-medium text-slate-400 hover:text-white">1Y</button>
+          <button data-tf="YTD" class="tf-pill rounded-lg px-3 py-1 text-xs font-medium text-slate-400 hover:text-white">YTD</button>
+        </div>
+      </div>
+
+      <!-- Main Growth Chart -->
+      <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+        <div class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div>
+            <h2 id="main-chart-title" class="text-base font-bold text-white">Market Value vs. Capital Invested</h2>
+            <p class="text-xs text-slate-400">Shaded emerald zone reflects pure compounding gains above cumulative deposits.</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs">
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>Market Value</span>
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>Capital Invested</span>
+          </div>
+        </div>
+        <div class="relative h-80 w-full sm:h-96">
+          <canvas id="overviewMainChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Doughnut + Breakdown Table -->
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5 lg:col-span-4">
+          <h3 class="text-base font-bold text-white">Allocation by Account</h3>
+          <p class="mb-4 text-xs text-slate-400">Click a slice or table row to filter.</p>
+          <div class="relative mx-auto h-64 w-full max-w-xs">
+            <canvas id="overviewDoughnutChart"></canvas>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5 lg:col-span-8">
+          <div class="mb-4 flex items-center justify-between">
+            <h3 id="breakdown-title" class="text-base font-bold text-white">Account Breakdown</h3>
+            <div class="inline-flex rounded-lg bg-[#060b14] border border-[#1e293b] p-0.5 text-xs">
+              <button id="toggle-view-accounts" class="rounded-md bg-slate-800 px-2.5 py-1 font-semibold text-white">Accounts</button>
+              <button id="toggle-view-holdings" class="rounded-md px-2.5 py-1 font-medium text-slate-400 hover:text-white">Holdings</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead id="breakdown-thead" class="border-b border-[#1e293b] text-[11px] uppercase tracking-wider text-slate-400"></thead>
+              <tbody id="breakdown-tbody" class="divide-y divide-[#1e293b]/70 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: BENCHMARK GHOST ==================== -->
+    <section id="tab-benchmark" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col gap-3 rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Benchmark Ghost (What-If)</h2>
+          <p class="text-xs text-slate-400">Simulates investing your <strong class="text-slate-200">exact same deposits on the exact same dates</strong> into major market indices.</p>
+        </div>
+        <div class="flex flex-wrap gap-2" id="ghost-account-pills">
+          <button data-acct="Combined" class="ghost-pill rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-[#060b14] transition">Combined</button>
+          <button data-acct="Ally" class="ghost-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Ally</button>
+          <button data-acct="Schwab-1" class="ghost-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Schwab-1</button>
+          <button data-acct="Schwab-P" class="ghost-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Schwab-P</button>
+          <button data-acct="Schwab-A" class="ghost-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Schwab-A</button>
+          <button data-acct="Schwab-B" class="ghost-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800">Schwab-B</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-2xl border border-emerald-500/30 bg-[#0b1220] p-5">
+          <span class="text-xs font-medium uppercase tracking-wider text-emerald-400">Actual Ending Value</span>
+          <p id="ghost-actual-val" class="mt-2 text-2xl font-extrabold text-white tabular-nums">$0.00</p>
+          <p id="ghost-actual-sub" class="mt-1 text-xs text-slate-400">—</p>
+        </div>
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+          <span class="text-xs font-medium uppercase tracking-wider text-sky-400">vs. S&amp;P 500 Ghost</span>
+          <p id="ghost-sp-val" class="mt-2 text-2xl font-extrabold text-white tabular-nums">$0.00</p>
+          <p id="ghost-sp-alpha" class="mt-1 text-xs font-semibold tabular-nums">—</p>
+        </div>
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+          <span class="text-xs font-medium uppercase tracking-wider text-purple-400">vs. NASDAQ Ghost</span>
+          <p id="ghost-nq-val" class="mt-2 text-2xl font-extrabold text-white tabular-nums">$0.00</p>
+          <p id="ghost-nq-alpha" class="mt-1 text-xs font-semibold tabular-nums">—</p>
+        </div>
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+          <span class="text-xs font-medium uppercase tracking-wider text-amber-400">vs. DOW Jones Ghost</span>
+          <p id="ghost-dj-val" class="mt-2 text-2xl font-extrabold text-white tabular-nums">$0.00</p>
+          <p id="ghost-dj-alpha" class="mt-1 text-xs font-semibold tabular-nums">—</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5 lg:col-span-5">
+          <h3 class="text-base font-bold text-white">Ending Balance Comparison</h3>
+          <p class="mb-4 text-xs text-slate-400">Actual portfolio vs. ghost index portfolios.</p>
+          <div class="relative h-72 w-full">
+            <canvas id="ghostBarChart"></canvas>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5 lg:col-span-7">
+          <h3 class="text-base font-bold text-white">Indexed Growth (Base = 100 at Start Date)</h3>
+          <p class="mb-4 text-xs text-slate-400">Compares account growth trajectory vs. S&amp;P 500, NASDAQ, and DOW.</p>
+          <div class="relative h-72 w-full">
+            <canvas id="ghostIndexedChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ACCOUNT ARENA ==================== -->
+    <section id="tab-arena" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col gap-3 rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Account Arena (Anonymized)</h2>
+          <p class="text-xs text-slate-400">Head-to-head comparison for <strong class="text-slate-200">Schwab-P</strong>, <strong class="text-slate-200">Schwab-A</strong>, and <strong class="text-slate-200">Schwab-B</strong> — toggle to include Ally &amp; Schwab-1.</p>
+        </div>
+        <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#1e293b] bg-[#060b14] px-3.5 py-2 text-xs font-medium text-slate-300">
+          <input id="arena-include-main" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500" />
+          Include Ally &amp; Schwab-1
+        </label>
+      </div>
+
+      <div id="arena-cards" class="grid grid-cols-1 gap-5 md:grid-cols-3"></div>
+
+      <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+        <div class="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h3 class="text-base font-bold text-white">Dollar Gain vs. Simple ROI %</h3>
+            <p class="text-xs text-slate-400">Switch metric to compare fairly across different start dates and deposit sizes.</p>
+          </div>
+          <div class="inline-flex self-start rounded-xl border border-[#1e293b] bg-[#060b14] p-1">
+            <button id="arena-mode-dollar" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-[#060b14]">Dollar Value ($)</button>
+            <button id="arena-mode-pct" class="rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white">Simple ROI %</button>
+          </div>
+        </div>
+        <div class="relative h-80 w-full">
+          <canvas id="arenaChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: DEEP STATS & RISK LAB ==================== -->
+    <section id="tab-stats" class="tab-panel hidden space-y-6">
+      <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-white">Institutional Performance &amp; Risk Matrix</h2>
+          <p class="text-xs text-slate-400">Money-weighted (XIRR), time-weighted (TWR), peak-to-trough max drawdown, win rate, and session extremes.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-[#1e293b] text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="pb-3 pr-3 font-semibold">Account</th>
+                <th class="pb-3 px-2 text-right font-semibold">XIRR</th>
+                <th class="pb-3 px-2 text-right font-semibold">TWR</th>
+                <th class="pb-3 px-2 text-right font-semibold">Max DD</th>
+                <th class="pb-3 px-2 text-right font-semibold">Win Rate</th>
+                <th class="pb-3 px-2 text-right font-semibold">Best Session</th>
+                <th class="pb-3 px-2 text-right font-semibold">Worst Session</th>
+                <th class="pb-3 px-2 text-right font-semibold">Deposits</th>
+                <th class="pb-3 pl-2 text-right font-semibold">Span</th>
+              </tr>
+            </thead>
+            <tbody id="stats-matrix-body" class="divide-y divide-[#1e293b]/70 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+        <h3 class="text-base font-bold text-white">Risk vs. Return: Annualized XIRR vs. Max Drawdown</h3>
+        <p class="mb-4 text-xs text-slate-400">Annualized compounding speed (emerald) compared against peak-to-trough drawdown (rose).</p>
+        <div class="relative h-72 w-full">
+          <canvas id="riskRewardChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: MILESTONE & DCA SIMULATOR ==================== -->
+    <section id="tab-simulator" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="space-y-5 rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5 lg:col-span-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Compounding Controls</h2>
+            <p class="text-xs text-slate-400">Model your path to $100K, $250K, $500K, and $1M.</p>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-300">Starting Balance Preset</label>
+            <select id="sim-preset" class="w-full rounded-xl border border-[#1e293b] bg-[#060b14] px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <div class="mb-1.5 flex justify-between text-xs">
+              <span class="text-slate-300">Starting Balance</span>
+              <span id="sim-start-val" class="font-bold text-white tabular-nums">$0</span>
+            </div>
+            <input id="sim-start" type="range" min="0" max="200000" step="500" value="50000" class="w-full cursor-pointer" />
+          </div>
+          <div>
+            <div class="mb-1.5 flex justify-between text-xs">
+              <span class="text-slate-300">Monthly DCA ($)</span>
+              <span id="sim-dca-val" class="font-bold text-emerald-400 tabular-nums">$1,000 / mo</span>
+            </div>
+            <input id="sim-dca" type="range" min="0" max="4000" step="50" value="1000" class="w-full cursor-pointer" />
+          </div>
+          <div>
+            <div class="mb-1.5 flex justify-between text-xs">
+              <span class="text-slate-300">Expected Annual Return</span>
+              <span id="sim-rate-val" class="font-bold text-sky-400 tabular-nums">10.0%</span>
+            </div>
+            <input id="sim-rate" type="range" min="3" max="15" step="0.5" value="10" class="w-full cursor-pointer" />
+          </div>
+          <div>
+            <div class="mb-1.5 flex justify-between text-xs">
+              <span class="text-slate-300">Horizon (Years)</span>
+              <span id="sim-years-val" class="font-bold text-purple-400 tabular-nums">20 Years</span>
+            </div>
+            <input id="sim-years" type="range" min="5" max="35" step="1" value="20" class="w-full cursor-pointer" />
+          </div>
+          <div class="rounded-xl border border-[#1e293b] bg-[#060b14] p-4 space-y-2 text-xs tabular-nums">
+            <div class="flex justify-between"><span class="text-slate-400">End Balance:</span><span id="sim-end-total" class="font-bold text-emerald-400">$0</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Total Principal:</span><span id="sim-end-principal" class="font-semibold text-sky-400">$0</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Compounding Gains:</span><span id="sim-end-interest" class="font-semibold text-purple-400">$0</span></div>
+          </div>
+        </div>
+
+        <div class="space-y-5 lg:col-span-8">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-4">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400">Milestone</span>
+              <p class="text-lg font-extrabold text-white tabular-nums">$100K</p>
+              <p id="ms-100k" class="mt-1 text-xs font-semibold text-emerald-400 tabular-nums">—</p>
+            </div>
+            <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-4">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400">Milestone</span>
+              <p class="text-lg font-extrabold text-white tabular-nums">$250K</p>
+              <p id="ms-250k" class="mt-1 text-xs font-semibold text-sky-400 tabular-nums">—</p>
+            </div>
+            <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-4">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400">Milestone</span>
+              <p class="text-lg font-extrabold text-white tabular-nums">$500K</p>
+              <p id="ms-500k" class="mt-1 text-xs font-semibold text-purple-400 tabular-nums">—</p>
+            </div>
+            <div class="rounded-2xl border border-amber-500/30 bg-[#0b1220] p-4">
+              <span class="text-[11px] uppercase tracking-wider text-amber-400">Millionaire</span>
+              <p class="text-lg font-extrabold text-white tabular-nums">$1,000,000</p>
+              <p id="ms-1m" class="mt-1 text-xs font-semibold text-amber-400 tabular-nums">—</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+            <h3 class="text-base font-bold text-white">Compounding Curve: Principal vs. Market Growth</h3>
+            <p class="mb-4 text-xs text-slate-400">Stacked annual projection showing out-of-pocket deposits vs. compounding returns.</p>
+            <div class="relative h-80 w-full">
+              <canvas id="simulatorChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & STATE (ZERO HARDCODED PERSONAL DATA)
+    // =========================================================================
+    const ACCOUNTS_ORDER = ['Ally', 'Schwab-1', 'Schwab-P', 'Schwab-A', 'Schwab-B'];
+    const COLORS = {
+      Ally: '#10b981',
+      'Schwab-1': '#f43f5e',
+      'Schwab-P': '#38bdf8',
+      'Schwab-A': '#a855f7',
+      'Schwab-B': '#f59e0b',
+      Combined: '#10b981'
+    };
+
+    const LS_URLS_KEY = 'iap_csv_urls_v1';
+    const LS_DATA_KEY = 'iap_cached_data_v1';
+
+    const state = {
+      activeTab: 'overview',
+      overviewAcct: 'Combined',
+      overviewTf: 'ALL',
+      breakdownView: 'accounts', // 'accounts' | 'holdings'
+      ghostAcct: 'Combined',
+      arenaMode: 'dollar', // 'dollar' | 'pct'
+      sourceLabel: 'Demo Preview',
+      holdings: [], // { account, ticker, shares, costBasis, price, dayChangePct }
+      history: [],  // { date, account, value, sp500, nasdaq, dow }
+      deposits: [], // { date, account, amount }
+      charts: {}
+    };
+
+    // Global Chart.js styling
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(30, 41, 59, 0.7)';
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+
+    // =========================================================================
+    // 2. HELPERS: FORMATTING, CSV PARSER, XIRR BISECTION
+    // =========================================================================
+    const fmtCur = (v, dec = 2) => {
+      if (v === null || v === undefined || isNaN(v)) return '—';
+      return (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    };
+    const fmtSignedCur = (v, dec = 2) => {
+      if (v === null || v === undefined || isNaN(v)) return '—';
+      return (v >= 0 ? '+' : '-') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    };
+    const fmtPct = (v, signed = false) => {
+      if (v === null || v === undefined || isNaN(v)) return '—';
+      return `${signed && v > 0 ? '+' : ''}${v.toFixed(2)}%`;
+    };
+    const num = (val) => {
+      if (typeof val === 'number') return isFinite(val) ? val : 0;
+      const cleaned = String(val || '').replace(/[$,%\s,]/g, '');
+      const n = parseFloat(cleaned);
+      return isFinite(n) ? n : 0;
+    };
+    const normDate = (val) => {
+      if (!val) return '';
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-msg').textContent = msg;
+      icon.textContent = isError ? '!' : '✓';
+      icon.className = isError
+        ? 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-xs font-bold text-rose-400'
+        : 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400';
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 4500);
+    }
+
+    // RFC-compliant CSV parser supporting quoted fields
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (c === '"' && next === '"') { field += '"'; i++; }
+          else if (c === '"') { inQuotes = false; }
+          else { field += c; }
+        } else {
+          if (c === '"') { inQuotes = true; }
+          else if (c === ',') { row.push(field.trim()); field = ''; }
+          else if (c === '\n' || c === '\r') {
+            if (c === '\r' && next === '\n') i++;
+            row.push(field.trim());
+            if (row.some(cell => cell !== '')) rows.push(row);
+            row = [];
+            field = '';
+          } else { field += c; }
+        }
+      }
+      row.push(field.trim());
+      if (row.some(cell => cell !== '')) rows.push(row);
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      return rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = r[idx] !== undefined ? r[idx] : ''; });
+        return obj;
+      });
+    }
+
+    // XIRR via Bisection Method
+    function computeXIRR(cashflows) {
+      if (!cashflows || cashflows.length < 2) return 0;
+      const t0 = new Date(cashflows[0].date).getTime();
+      const valid = cashflows
+        .map(cf => ({ amount: cf.amount, years: (new Date(cf.date).getTime() - t0) / (365.25 * 86400000) }))
+        .filter(cf => !isNaN(cf.years) && isFinite(cf.amount));
+      if (valid.length < 2) return 0;
+      const hasPos = valid.some(c => c.amount > 0);
+      const hasNeg = valid.some(c => c.amount < 0);
+      if (!hasPos || !hasNeg) return 0;
+
+      const npv = (rate) => valid.reduce((sum, cf) => sum + cf.amount / Math.pow(1 + rate, cf.years), 0);
+      let low = -0.95, high = 5.0;
+      let npvLow = npv(low);
+      if (npvLow * npv(high) > 0) return 0;
+      for (let i = 0; i < 100; i++) {
+        const mid = (low + high) / 2;
+        const val = npv(mid);
+        if (Math.abs(val) < 1e-4) return mid * 100;
+        if (npvLow * val <= 0) { high = mid; }
+        else { low = mid; npvLow = val; }
+      }
+      return ((low + high) / 2) * 100;
+    }
+
+    function destroyChart(key) {
+      if (state.charts[key]) { state.charts[key].destroy(); delete state.charts[key]; }
+    }
+
+    // =========================================================================
+    // 3. SYNTHETIC DEMO DATA GENERATOR (NO PERSONAL DATA)
+    // =========================================================================
+    function loadDemoData() {
+      const holdings = [
+        { account: 'Ally', ticker: 'VTI', shares: 92, costBasis: 19500, price: 298.40, dayChangePct: 0.62 },
+        { account: 'Ally', ticker: 'QQQM', shares: 35, costBasis: 5400, price: 214.10, dayChangePct: 1.15 },
+        { account: 'Ally', ticker: 'AVUV', shares: 60, costBasis: 4800, price: 96.25, dayChangePct: -0.22 },
+        { account: 'Schwab-1', ticker: 'SCHD', shares: 38, costBasis: 950, price: 28.90, dayChangePct: 0.18 },
+        { account: 'Schwab-1', ticker: 'VOO', shares: 2, costBasis: 820, price: 545.20, dayChangePct: 0.54 },
+        { account: 'Schwab-P', ticker: 'VOO', shares: 5.5, costBasis: 2100, price: 545.20, dayChangePct: 0.54 },
+        { account: 'Schwab-A', ticker: 'VOO', shares: 5.1, costBasis: 1950, price: 545.20, dayChangePct: 0.54 },
+        { account: 'Schwab-B', ticker: 'VOO', shares: 3.1, costBasis: 1200, price: 545.20, dayChangePct: 0.54 }
+      ];
+
+      const history = [];
+      const deposits = [];
+      const months = 48;
+      let sp = 3850, nq = 10900, dj = 33200;
+      const start = new Date('2023-01-01');
+      const bals = { Ally: 0, 'Schwab-1': 0, 'Schwab-P': 0, 'Schwab-A': 0, 'Schwab-B': 0 };
+
+      for (let m = 0; m < months; m++) {
+        const d = new Date(start.getFullYear(), start.getMonth() + m, 28);
+        const dt = normDate(d.toISOString());
+        const mRet = (Math.sin(m * 0.7) * 0.035) + 0.011;
+        sp = Number((sp * (1 + mRet)).toFixed(2));
+        nq = Number((nq * (1 + mRet * 1.25)).toFixed(2));
+        dj = Number((dj * (1 + mRet * 0.78)).toFixed(2));
+
+        const deps = {
+          Ally: m === 0 ? 12000 : (m % 2 === 0 ? 750 : 400),
+          'Schwab-1': m === 0 ? 1200 : (m % 6 === 0 ? 100 : 0),
+          'Schwab-P': m === 0 ? 900 : (m % 4 === 0 ? 100 : 0),
+          'Schwab-A': m === 3 ? 900 : (m > 3 && m % 4 === 0 ? 100 : 0),
+          'Schwab-B': m === 9 ? 600 : (m > 9 && m % 4 === 0 ? 75 : 0)
+        };
+
+        ACCOUNTS_ORDER.forEach(acct => {
+          if (deps[acct] > 0) {
+            deposits.push({ date: dt, account: acct, amount: deps[acct] });
+            bals[acct] += deps[acct];
+          }
+          if (bals[acct] > 0) {
+            const mult = acct === 'Ally' ? 1.04 : acct === 'Schwab-1' ? 0.85 : acct === 'Schwab-P' ? 1.08 : acct === 'Schwab-A' ? 1.02 : 1.05;
+            bals[acct] = Number((bals[acct] * (1 + mRet * mult)).toFixed(2));
+            history.push({ date: dt, account: acct, value: bals[acct], sp500: sp, nasdaq: nq, dow: dj });
+          }
+        });
+      }
+
+      state.holdings = holdings;
+      state.history = history;
+      state.deposits = deposits;
+      state.sourceLabel = 'Synthetic Demo Data (Zero Personal Info)';
+      updateHeaderSubtitle();
+      renderAll();
+      showToast('Loaded synthetic demo dataset.');
+    }
+
+    // =========================================================================
+    // 4. ANALYTICS ENGINE
+    // =========================================================================
+    function getAccountList() {
+      const set = new Set(ACCOUNTS_ORDER);
+      state.holdings.forEach(h => h.account && set.add(h.account));
+      state.history.forEach(h => h.account && set.add(h.account));
+      state.deposits.forEach(d => d.account && set.add(d.account));
+      return ACCOUNTS_ORDER.filter(a => set.has(a));
+    }
+
+    function getAccountMetrics(acctKey) {
+      const isComb = acctKey === 'Combined';
+      const holdRows = state.holdings.filter(h => isComb || h.account === acctKey);
+      const histRows = state.history.filter(h => isComb || h.account === acctKey).sort((a, b) => a.date.localeCompare(b.date));
+      const depRows = state.deposits.filter(d => isComb || d.account === acctKey).sort((a, b) => a.date.localeCompare(b.date));
+
+      // Aggregate history by date for combined view
+      const byDate = new Map();
+      histRows.forEach(r => {
+        if (!byDate.has(r.date)) byDate.set(r.date, { date: r.date, value: 0, sp500: r.sp500, nasdaq: r.nasdaq, dow: r.dow });
+        const entry = byDate.get(r.date);
+        entry.value += r.value;
+        if (r.sp500) entry.sp500 = r.sp500;
+        if (r.nasdaq) entry.nasdaq = r.nasdaq;
+        if (r.dow) entry.dow = r.dow;
+      });
+      const timeline = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+
+      // Live value: prefer Holdings sum if present, else latest history value
+      const holdValue = holdRows.reduce((s, h) => s + (h.shares * h.price), 0);
+      const currentValue = holdValue > 0 ? holdValue : (timeline.length ? timeline[timeline.length - 1].value : 0);
+
+      const capitalIn = depRows.reduce((s, d) => s + d.amount, 0);
+      const totalGain = currentValue - capitalIn;
+      const simpleROI = capitalIn > 0 ? (totalGain / capitalIn) * 100 : 0;
+      const multiplier = capitalIn > 0 ? currentValue / capitalIn : 0;
+
+      // XIRR
+      const endDate = timeline.length ? timeline[timeline.length - 1].date : normDate(new Date().toISOString());
+      const cfs = depRows.map(d => ({ date: d.date, amount: -d.amount }));
+      if (currentValue > 0) cfs.push({ date: endDate, amount: currentValue });
+      const xirr = computeXIRR(cfs);
+
+      // Drawdown, Win Rate, Best/Worst Session, TWR
+      let peak = 0, maxDrawdown = 0, wins = 0, periods = 0;
+      let bestDay = { date: '—', pct: 0, dollar: 0 };
+      let worstDay = { date: '—', pct: 0, dollar: 0 };
+      let twrMult = 1;
+
+      const depByDate = new Map();
+      depRows.forEach(d => depByDate.set(d.date, (depByDate.get(d.date) || 0) + d.amount));
+
+      for (let i = 1; i < timeline.length; i++) {
+        const prev = timeline[i - 1].value;
+        const curr = timeline[i].value;
+        const dt = timeline[i].date;
+        const flow = depByDate.get(dt) || 0;
+        if (prev > 0) {
+          const adjGain = curr - prev - flow;
+          const pct = (adjGain / prev) * 100;
+          periods++;
+          if (pct >= 0) wins++;
+          twrMult *= (1 + adjGain / prev);
+          if (pct > bestDay.pct) bestDay = { date: dt, pct, dollar: adjGain };
+          if (pct < worstDay.pct) worstDay = { date: dt, pct, dollar: adjGain };
+        }
+        if (curr > peak) peak = curr;
+        if (peak > 0) {
+          const dd = ((curr - peak) / peak) * 100;
+          if (dd < maxDrawdown) maxDrawdown = dd;
+        }
+      }
+      const winRate = periods > 0 ? (wins / periods) * 100 : 0;
+      const twr = (twrMult - 1) * 100;
+
+      // Benchmark Ghost (exact deposits into SP500 / NASDAQ / DOW)
+      const latestIdx = timeline.length ? timeline[timeline.length - 1] : { sp500: 0, nasdaq: 0, dow: 0 };
+      let spShares = 0, nqShares = 0, djShares = 0;
+      depRows.forEach(d => {
+        const snap = timeline.find(t => t.date >= d.date) || latestIdx;
+        if (snap.sp500 > 0) spShares += d.amount / snap.sp500;
+        if (snap.nasdaq > 0) nqShares += d.amount / snap.nasdaq;
+        if (snap.dow > 0) djShares += d.amount / snap.dow;
+      });
+      const ghostSP = spShares * (latestIdx.sp500 || 0);
+      const ghostNQ = nqShares * (latestIdx.nasdaq || 0);
+      const ghostDJ = djShares * (latestIdx.dow || 0);
+
+      // Cumulative deposits series aligned to timeline
+      let cumCap = 0, dIdx = 0;
+      const capTimeline = timeline.map(t => {
+        while (dIdx < depRows.length && depRows[dIdx].date <= t.date) {
+          cumCap += depRows[dIdx].amount;
+          dIdx++;
+        }
+        return { date: t.date, value: t.value, capital: cumCap, sp500: t.sp500, nasdaq: t.nasdaq, dow: t.dow };
+      });
+
+      return {
+        name: acctKey,
+        startDate: timeline.length ? timeline[0].date : '—',
+        endDate,
+        currentValue,
+        capitalIn,
+        totalGain,
+        simpleROI,
+        multiplier,
+        xirr,
+        twr,
+        maxDrawdown,
+        winRate,
+        bestDay,
+        worstDay,
+        ghostSP,
+        ghostNQ,
+        ghostDJ,
+        depositCount: depRows.length,
+        timeline: capTimeline
+      };
+    }
+
+    function updateHeaderSubtitle() {
+      const latest = state.history.length
+        ? state.history.reduce((m, r) => (r.date > m ? r.date : m), '')
+        : '—';
+      document.getElementById('header-subtitle').textContent = `${getAccountList().length} Accounts • ${state.sourceLabel} • Latest: ${latest}`;
+    }
+
+    // =========================================================================
+    // 5. RENDERERS FOR ALL 5 TABS
+    // =========================================================================
+    function renderOverview() {
+      const m = getAccountMetrics(state.overviewAcct);
+      document.getElementById('kpi-acct-badge').textContent = m.name;
+      document.getElementById('kpi-value').textContent = fmtCur(m.currentValue);
+      document.getElementById('kpi-multiplier').textContent = `${m.multiplier.toFixed(2)}x Money Multiplier`;
+      document.getElementById('kpi-capital').textContent = fmtCur(m.capitalIn);
+      document.getElementById('kpi-deposits').textContent = `${m.depositCount} logged deposits`;
+      document.getElementById('kpi-gain').textContent = fmtSignedCur(m.totalGain);
+      document.getElementById('kpi-gain').className = `mt-2 text-2xl font-extrabold tabular-nums sm:text-3xl ${m.totalGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('kpi-roi').textContent = `${fmtPct(m.simpleROI, true)} Simple ROI`;
+      document.getElementById('kpi-xirr').textContent = `${m.xirr.toFixed(2)}%`;
+      document.getElementById('kpi-span').textContent = `${m.startDate} → ${m.endDate}`;
+
+      // Filter timeframe
+      let rows = m.timeline;
+      if (state.overviewTf !== 'ALL' && rows.length) {
+        const end = new Date(rows[rows.length - 1].date);
+        const cutoff = new Date(end);
+        if (state.overviewTf === '3Y') cutoff.setFullYear(end.getFullYear() - 3);
+        else if (state.overviewTf === '1Y') cutoff.setFullYear(end.getFullYear() - 1);
+        else if (state.overviewTf === 'YTD') cutoff.setMonth(0, 1);
+        const cutStr = normDate(cutoff.toISOString());
+        rows = rows.filter(r => r.date >= cutStr);
+      }
+
+      document.getElementById('main-chart-title').textContent = `${m.name}: Market Value vs. Capital Invested`;
+      destroyChart('overviewMain');
+      state.charts.overviewMain = new Chart(document.getElementById('overviewMainChart').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: rows.map(r => r.date),
+          datasets: [
+            {
+              label: 'Market Value',
+              data: rows.map(r => r.value),
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.16)',
+              borderWidth: 2.5,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              tension: 0.25,
+              fill: '+1'
+            },
+            {
+              label: 'Capital Invested',
+              data: rows.map(r => r.capital),
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.06)',
+              borderWidth: 2,
+              borderDash: [5, 4],
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.15,
+              fill: 'origin'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0b1220',
+              borderColor: '#1e293b',
+              borderWidth: 1,
+              callbacks: { label: c => ` ${c.dataset.label}: ${fmtCur(c.parsed.y)}` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
+            y: { ticks: { callback: v => '$' + v.toLocaleString() } }
+          }
+        }
+      });
+
+      // Doughnut
+      const acctMetrics = ACCOUNTS_ORDER.map(k => getAccountMetrics(k));
+      destroyChart('overviewDoughnut');
+      state.charts.overviewDoughnut = new Chart(document.getElementById('overviewDoughnutChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: acctMetrics.map(a => a.name),
+          datasets: [{
+            data: acctMetrics.map(a => a.currentValue),
+            backgroundColor: acctMetrics.map(a => COLORS[a.name]),
+            borderColor: '#0b1220',
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          onClick: (_, el) => {
+            if (el.length) setOverviewAccount(acctMetrics[el[0].index].name);
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+            tooltip: {
+              backgroundColor: '#0b1220',
+              borderColor: '#1e293b',
+              borderWidth: 1,
+              callbacks: { label: c => ` ${c.label}: ${fmtCur(c.parsed)}` }
+            }
+          }
+        }
+      });
+
+      // Breakdown Table
+      const thead = document.getElementById('breakdown-thead');
+      const tbody = document.getElementById('breakdown-tbody');
+      if (state.breakdownView === 'accounts') {
+        document.getElementById('breakdown-title').textContent = 'Account Breakdown';
+        thead.innerHTML = `<tr>
+          <th class="pb-3 pr-3">Account</th>
+          <th class="pb-3 px-2 text-right">Value</th>
+          <th class="pb-3 px-2 text-right">Capital</th>
+          <th class="pb-3 px-2 text-right">Gain</th>
+          <th class="pb-3 px-2 text-right">ROI %</th>
+          <th class="pb-3 pl-2 text-right">XIRR %</th>
+        </tr>`;
+        tbody.innerHTML = acctMetrics.map(a => `
+          <tr onclick="setOverviewAccount('${a.name}')" class="cursor-pointer transition hover:bg-[#131d31] ${state.overviewAcct === a.name ? 'bg-emerald-500/10' : ''}">
+            <td class="py-3 pr-3 font-semibold text-white"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full" style="background:${COLORS[a.name]}"></span>${a.name}</td>
+            <td class="py-3 px-2 text-right font-semibold text-white">${fmtCur(a.currentValue)}</td>
+            <td class="py-3 px-2 text-right text-slate-300">${fmtCur(a.capitalIn)}</td>
+            <td class="py-3 px-2 text-right ${a.totalGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSignedCur(a.totalGain)}</td>
+            <td class="py-3 px-2 text-right text-emerald-400">${fmtPct(a.simpleROI, true)}</td>
+            <td class="py-3 pl-2 text-right text-purple-400">${a.xirr.toFixed(2)}%</td>
+          </tr>
+        `).join('');
+      } else {
+        document.getElementById('breakdown-title').textContent = `Holdings (${state.overviewAcct})`;
+        const list = state.holdings.filter(h => state.overviewAcct === 'Combined' || h.account === state.overviewAcct);
+        thead.innerHTML = `<tr>
+          <th class="pb-3 pr-3">Ticker</th>
+          <th class="pb-3 px-2">Account</th>
+          <th class="pb-3 px-2 text-right">Shares</th>
+          <th class="pb-3 px-2 text-right">Price</th>
+          <th class="pb-3 px-2 text-right">Mkt Value</th>
+          <th class="pb-3 pl-2 text-right">Day %</th>
+        </tr>`;
+        tbody.innerHTML = list.length ? list.map(h => `
+          <tr class="hover:bg-[#131d31]">
+            <td class="py-2.5 pr-3 font-bold text-white">${h.ticker}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-400">${h.account}</td>
+            <td class="py-2.5 px-2 text-right text-slate-300">${h.shares}</td>
+            <td class="py-2.5 px-2 text-right text-slate-200">${fmtCur(h.price)}</td>
+            <td class="py-2.5 px-2 text-right font-semibold text-white">${fmtCur(h.shares * h.price)}</td>
+            <td class="py-2.5 pl-2 text-right font-semibold ${h.dayChangePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtPct(h.dayChangePct, true)}</td>
+          </tr>
+        `).join('') : `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-500">No holdings rows loaded for this view.</td></tr>`;
+      }
+    }
+
+    function renderBenchmark() {
+      const m = getAccountMetrics(state.ghostAcct);
+      document.getElementById('ghost-actual-val').textContent = fmtCur(m.currentValue);
+      document.getElementById('ghost-actual-sub').textContent = `${m.name} • ${m.depositCount} deposits`;
+
+      const setCard = (vid, aid, gVal) => {
+        document.getElementById(vid).textContent = fmtCur(gVal);
+        const alpha = m.currentValue - gVal;
+        const el = document.getElementById(aid);
+        el.textContent = `${fmtSignedCur(alpha)} (${alpha >= 0 ? 'Beat' : 'Trailed'})`;
+        el.className = `mt-1 text-xs font-semibold tabular-nums ${alpha >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      };
+      setCard('ghost-sp-val', 'ghost-sp-alpha', m.ghostSP);
+      setCard('ghost-nq-val', 'ghost-nq-alpha', m.ghostNQ);
+      setCard('ghost-dj-val', 'ghost-dj-alpha', m.ghostDJ);
+
+      destroyChart('ghostBar');
+      state.charts.ghostBar = new Chart(document.getElementById('ghostBarChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Actual', 'S&P 500', 'NASDAQ', 'DOW Jones'],
+          datasets: [{ data: [m.currentValue, m.ghostSP, m.ghostNQ, m.ghostDJ], backgroundColor: ['#10b981', '#38bdf8', '#a855f7', '#f59e0b'], borderRadius: 8, maxBarThickness: 48 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0b1220', callbacks: { label: c => ` ${fmtCur(c.parsed.y)}` } } },
+          scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => '$' + v.toLocaleString() } } }
+        }
+      });
+
+      const tl = m.timeline.filter(t => t.capital > 0);
+      const bSP = tl.length && tl[0].sp500 ? tl[0].sp500 : 1;
+      const bNQ = tl.length && tl[0].nasdaq ? tl[0].nasdaq : 1;
+      const bDJ = tl.length && tl[0].dow ? tl[0].dow : 1;
+
+      destroyChart('ghostIndexed');
+      state.charts.ghostIndexed = new Chart(document.getElementById('ghostIndexedChart').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: tl.map(t => t.date),
+          datasets: [
+            { label: `${m.name} (Value/Cap)`, data: tl.map(t => Number(((t.value / t.capital) * 100).toFixed(2))), borderColor: '#10b981', borderWidth: 2.5, pointRadius: 0 },
+            { label: 'S&P 500', data: tl.map(t => Number(((t.sp500 / bSP) * 100).toFixed(2))), borderColor: '#38bdf8', borderWidth: 1.8, pointRadius: 0 },
+            { label: 'NASDAQ', data: tl.map(t => Number(((t.nasdaq / bNQ) * 100).toFixed(2))), borderColor: '#a855f7', borderWidth: 1.8, pointRadius: 0 },
+            { label: 'DOW', data: tl.map(t => Number(((t.dow / bDJ) * 100).toFixed(2))), borderColor: '#f59e0b', borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'top', labels: { boxWidth: 10 } } },
+          scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } } }
+        }
+      });
+    }
+
+    function renderArena() {
+      const includeMain = document.getElementById('arena-include-main').checked;
+      const keys = includeMain ? ACCOUNTS_ORDER : ['Schwab-P', 'Schwab-A', 'Schwab-B'];
+      const list = keys.map(k => getAccountMetrics(k));
+
+      document.getElementById('arena-cards').innerHTML = list.map(a => `
+        <div class="rounded-2xl border border-[#1e293b] bg-[#0b1220] p-5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full" style="background:${COLORS[a.name]}"></span>${a.name}</h3>
+            <span class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-purple-300">${a.xirr.toFixed(2)}% XIRR</span>
+          </div>
+          <p class="mt-3 text-2xl font-extrabold text-white tabular-nums">${fmtCur(a.currentValue)}</p>
+          <p class="text-xs text-slate-400">Started ${a.startDate} &bull; ${a.depositCount} deposits</p>
+          <div class="mt-4 grid grid-cols-2 gap-2 border-t border-[#1e293b] pt-3 text-xs tabular-nums">
+            <div><span class="text-slate-400">Gain</span><p class="font-semibold text-emerald-400">${fmtSignedCur(a.totalGain)}</p></div>
+            <div><span class="text-slate-400">ROI %</span><p class="font-semibold text-emerald-400">${fmtPct(a.simpleROI, true)}</p></div>
+            <div><span class="text-slate-400">Max DD</span><p class="font-semibold text-rose-400">${a.maxDrawdown.toFixed(2)}%</p></div>
+            <div><span class="text-slate-400">Win Rate</span><p class="font-semibold text-sky-400">${a.winRate.toFixed(1)}%</p></div>
+          </div>
+        </div>
+      `).join('');
+
+      destroyChart('arena');
+      state.charts.arena = new Chart(document.getElementById('arenaChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: list.map(a => a.name),
+          datasets: [{
+            label: state.arenaMode === 'dollar' ? 'Market Value ($)' : 'Simple ROI (%)',
+            data: list.map(a => state.arenaMode === 'dollar' ? a.currentValue : a.simpleROI),
+            backgroundColor: list.map(a => COLORS[a.name]),
+            borderRadius: 8,
+            maxBarThickness: 64
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0b1220',
+              callbacks: { label: c => state.arenaMode === 'dollar' ? ` ${fmtCur(c.parsed.y)}` : ` ${fmtPct(c.parsed.y, true)}` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false } },
+            y: { ticks: { callback: v => state.arenaMode === 'dollar' ? '$' + v.toLocaleString() : v + '%' } }
+          }
+        }
+      });
+    }
+
+    function renderStatsLab() {
+      const list = ACCOUNTS_ORDER.map(k => getAccountMetrics(k));
+      document.getElementById('stats-matrix-body').innerHTML = list.map(a => `
+        <tr class="hover:bg-[#131d31]">
+          <td class="py-3 pr-3 font-semibold text-white"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full" style="background:${COLORS[a.name]}"></span>${a.name}</td>
+          <td class="py-3 px-2 text-right font-bold text-purple-400">${a.xirr.toFixed(2)}%</td>
+          <td class="py-3 px-2 text-right font-semibold text-sky-400">${a.twr.toFixed(2)}%</td>
+          <td class="py-3 px-2 text-right font-semibold text-rose-400">${a.maxDrawdown.toFixed(2)}%</td>
+          <td class="py-3 px-2 text-right text-slate-200">${a.winRate.toFixed(1)}%</td>
+          <td class="py-3 px-2 text-right"><span class="font-semibold text-emerald-400">${fmtPct(a.bestDay.pct, true)}</span><span class="block text-[11px] text-slate-500">${a.bestDay.date}</span></td>
+          <td class="py-3 px-2 text-right"><span class="font-semibold text-rose-400">${fmtPct(a.worstDay.pct, true)}</span><span class="block text-[11px] text-slate-500">${a.worstDay.date}</span></td>
+          <td class="py-3 px-2 text-right text-slate-200">${a.depositCount}</td>
+          <td class="py-3 pl-2 text-right text-xs text-slate-400">${a.startDate}</td>
+        </tr>
+      `).join('');
+
+      destroyChart('riskReward');
+      state.charts.riskReward = new Chart(document.getElementById('riskRewardChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: list.map(a => a.name),
+          datasets: [
+            { label: 'Annualized XIRR (%)', data: list.map(a => a.xirr), backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'Max Drawdown (%)', data: list.map(a => a.maxDrawdown), backgroundColor: '#f43f5e', borderRadius: 6 }
+          ]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          scales: { x: { ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } }
+        }
+      });
+    }
+
+    function populateSimPresets() {
+      const sel = document.getElementById('sim-preset');
+      const opts = ['Combined', ...ACCOUNTS_ORDER].map(k => {
+        const v = getAccountMetrics(k).currentValue;
+        return `<option value="${v.toFixed(2)}">${k} (${fmtCur(v, 0)})</option>`;
+      });
+      sel.innerHTML = opts.join('');
+    }
+
+    function renderSimulator() {
+      const startBal = Number(document.getElementById('sim-start').value);
+      const dca = Number(document.getElementById('sim-dca').value);
+      const rate = Number(document.getElementById('sim-rate').value) / 100;
+      const years = Number(document.getElementById('sim-years').value);
+
+      document.getElementById('sim-start-val').textContent = fmtCur(startBal, 0);
+      document.getElementById('sim-dca-val').textContent = `$${dca.toLocaleString()} / mo`;
+      document.getElementById('sim-rate-val').textContent = `${(rate * 100).toFixed(1)}%`;
+      document.getElementById('sim-years-val').textContent = `${years} Years`;
+
+      const rMo = rate / 12;
+      const ms = { 100000: null, 250000: null, 500000: null, 1000000: null };
+      Object.keys(ms).forEach(k => { if (startBal >= Number(k)) ms[k] = 0; });
+
+      let bal = startBal, prin = startBal;
+      const baseYr = new Date().getFullYear();
+      const labels = [String(baseYr)];
+      const prinArr = [Math.round(startBal)];
+      const intArr = [0];
+
+      for (let m = 1; m <= 600; m++) {
+        bal = bal * (1 + rMo) + dca;
+        prin += dca;
+        Object.keys(ms).forEach(k => { if (ms[k] === null && bal >= Number(k)) ms[k] = m; });
+        if (m % 12 === 0 && m <= years * 12) {
+          labels.push(String(baseYr + m / 12));
+          prinArr.push(Math.round(prin));
+          intArr.push(Math.max(0, Math.round(bal - prin)));
+        }
+      }
+
+      const fmtMs = (mos) => {
+        if (mos === 0) return 'Achieved!';
+        if (mos === null) return '> 50 yrs';
+        return `${baseYr + Math.floor(mos / 12)} (${Math.floor(mos / 12)}y ${mos % 12}m)`;
+      };
+      document.getElementById('ms-100k').textContent = fmtMs(ms[100000]);
+      document.getElementById('ms-250k').textContent = fmtMs(ms[250000]);
+      document.getElementById('ms-500k').textContent = fmtMs(ms[500000]);
+      document.getElementById('ms-1m').textContent = fmtMs(ms[1000000]);
+
+      const endP = prinArr[prinArr.length - 1];
+      const endI = intArr[intArr.length - 1];
+      document.getElementById('sim-end-total').textContent = fmtCur(endP + endI, 0);
+      document.getElementById('sim-end-principal').textContent = fmtCur(endP, 0);
+      document.getElementById('sim-end-interest').textContent = fmtCur(endI, 0);
+
+      destroyChart('simulator');
+      state.charts.simulator = new Chart(document.getElementById('simulatorChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Principal Contributed', data: prinArr, backgroundColor: '#38bdf8', borderRadius: 3 },
+            { label: 'Compounding Gains', data: intArr, backgroundColor: '#10b981', borderRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, ticks: { callback: v => '$' + (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : (v / 1000).toFixed(0) + 'k') } }
+          }
+        }
+      });
+    }
+
+    function renderActiveTab() {
+      if (state.activeTab === 'overview') renderOverview();
+      else if (state.activeTab === 'benchmark') renderBenchmark();
+      else if (state.activeTab === 'arena') renderArena();
+      else if (state.activeTab === 'stats') renderStatsLab();
+      else if (state.activeTab === 'simulator') renderSimulator();
+    }
+
+    function renderAll() {
+      populateSimPresets();
+      renderActiveTab();
+    }
+
+    function setOverviewAccount(acct) {
+      state.overviewAcct = acct;
+      document.querySelectorAll('.acct-pill').forEach(b => {
+        b.className = b.dataset.acct === acct
+          ? 'acct-pill rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-[#060b14] transition'
+          : 'acct-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800';
+      });
+      renderOverview();
+    }
+
+    // =========================================================================
+    // 6. GOOGLE SHEETS LIVE CSV FETCH & PERSISTENCE
+    // =========================================================================
+    async function syncFromCSVUrls(urls) {
+      const holdings = [], history = [], deposits = [];
+      let fetched = 0;
+
+      if (urls.holdings) {
+        const res = await fetch(urls.holdings);
+        if (!res.ok) throw new Error('Failed to fetch Holdings CSV');
+        parseCSV(await res.text()).forEach(r => {
+          const ticker = (r.ticker || r.symbol || '').toUpperCase();
+          if (!ticker) return;
+          holdings.push({
+            account: r.account || 'Ally',
+            ticker,
+            shares: num(r.shares || r.qty || r.quantity),
+            costBasis: num(r.costbasis || r.cost || 0),
+            price: num(r.price || r.lastprice || 0),
+            dayChangePct: num(r.daychangepct || r.changepct || r.daypct || 0)
+          });
+        });
+        fetched++;
+      }
+
+      if (urls.history) {
+        const res = await fetch(urls.history);
+        if (!res.ok) throw new Error('Failed to fetch History CSV');
+        parseCSV(await res.text()).forEach(r => {
+          const dt = normDate(r.date);
+          if (!dt) return;
+          history.push({
+            date: dt,
+            account: r.account || 'Ally',
+            value: num(r.value || r.balance),
+            sp500: num(r.sp500 || r.spx || 0),
+            nasdaq: num(r.nasdaq || r.ixic || 0),
+            dow: num(r.dow || r.dji || 0)
+          });
+        });
+        fetched++;
+      }
+
+      if (urls.deposits) {
+        const res = await fetch(urls.deposits);
+        if (!res.ok) throw new Error('Failed to fetch Deposits CSV');
+        parseCSV(await res.text()).forEach(r => {
+          const dt = normDate(r.date);
+          const amt = num(r.amount || r.deposit);
+          if (!dt || amt <= 0) return;
+          deposits.push({ date: dt, account: r.account || 'Ally', amount: amt });
+        });
+        fetched++;
+      }
+
+      if (!fetched) throw new Error('Please paste at least one CSV URL.');
+
+      state.holdings = holdings;
+      state.history = history;
+      state.deposits = deposits;
+      state.sourceLabel = 'Live Google Sheets';
+      localStorage.setItem(LS_URLS_KEY, JSON.stringify(urls));
+      localStorage.setItem(LS_DATA_KEY, JSON.stringify({ holdings, history, deposits, sourceLabel: state.sourceLabel }));
+      updateHeaderSubtitle();
+      renderAll();
+      showToast(`Synced ${fetched} Google Sheets CSV feed(s) live.`);
+    }
+
+    // =========================================================================
+    // 7. DIRECT EXCEL (.XLSX) UPLOAD BACKUP
+    // =========================================================================
+    document.getElementById('xlsx-upload').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const sheetMap = {
+          'Ally Summary': 'Ally',
+          'Schwab-1 Summary': 'Schwab-1',
+          'Schwab - 1 Summary': 'Schwab-1',
+          'Schwab Summary Payton': 'Schwab-P',
+          'Schwab Summary PAYTON': 'Schwab-P',
+          'Schwab Summary Avery': 'Schwab-A',
+          'Schwab Summary AVERY': 'Schwab-A',
+          'Schwab Summary Braylen': 'Schwab-B',
+          'Schwab Summary BRAYLEN': 'Schwab-B'
+        };
+
+        const history = [], deposits = [];
+        Object.entries(sheetMap).forEach(([sheetName, acct]) => {
+          const ws = wb.Sheets[sheetName];
+          if (!ws) return;
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+          rows.forEach(r => {
+            if (!r || !r[0]) return;
+            let dt = '';
+            if (typeof r[0] === 'number' && r[0] > 40000 && r[0] < 60000) {
+              const p = XLSX.SSF.parse_date_code(r[0]);
+              if (p) dt = `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+            } else { dt = normDate(r[0]); }
+            if (!dt) return;
+            const val = num(r[1]);
+            if (val > 0) history.push({ date: dt, account: acct, value: val, sp500: num(r[4]), nasdaq: num(r[5]), dow: num(r[6]) });
+            const dep = num(r[2]);
+            if (dep > 0 && dep !== val) deposits.push({ date: dt, account: acct, amount: dep });
+          });
+        });
+
+        if (history.length) {
+          state.history = history;
+          state.deposits = deposits;
+          state.sourceLabel = `Local Upload (${file.name})`;
+          localStorage.setItem(LS_DATA_KEY, JSON.stringify({ holdings: state.holdings, history, deposits, sourceLabel: state.sourceLabel }));
+          updateHeaderSubtitle();
+          renderAll();
+          showToast(`Parsed ${history.length} historical rows from ${file.name}.`);
+        } else {
+          showToast('No matching summary tabs found in workbook.', true);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Could not parse Excel workbook.', true);
+      }
+      e.target.value = '';
+    });
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    const modal = document.getElementById('setup-modal');
+    document.getElementById('open-setup-modal').addEventListener('click', () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+    document.getElementById('close-setup-modal').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('btn-save-sync').addEventListener('click', async () => {
+      const urls = {
+        holdings: document.getElementById('csv-holdings-url').value.trim(),
+        history: document.getElementById('csv-history-url').value.trim(),
+        deposits: document.getElementById('csv-deposits-url').value.trim()
+      };
+      try {
+        await syncFromCSVUrls(urls);
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      } catch (err) {
+        showToast(err.message || 'Error fetching CSV URLs. Check Publish to Web permissions.', true);
+      }
+    });
+
+    document.getElementById('btn-load-demo').addEventListener('click', () => {
+      loadDemoData();
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('btn-clear-data').addEventListener('click', () => {
+      localStorage.removeItem(LS_URLS_KEY);
+      localStorage.removeItem(LS_DATA_KEY);
+      document.getElementById('csv-holdings-url').value = '';
+      document.getElementById('csv-history-url').value = '';
+      document.getElementById('csv-deposits-url').value = '';
+      state.holdings = []; state.history = []; state.deposits = [];
+      state.sourceLabel = 'Cleared (No Data)';
+      updateHeaderSubtitle();
+      renderAll();
+      showToast('All locally cached URLs and data cleared.');
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = b.dataset.tab === state.activeTab
+            ? 'tab-btn whitespace-nowrap rounded-t-xl border-b-2 border-emerald-500 bg-[#0b1220] px-4 py-2.5 text-sm font-semibold text-emerald-400 transition'
+            : 'tab-btn whitespace-nowrap rounded-t-xl border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:border-slate-700 hover:text-slate-200';
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${state.activeTab}`));
+        requestAnimationFrame(() => renderActiveTab());
+      });
+    });
+
+    document.querySelectorAll('.acct-pill').forEach(b => b.addEventListener('click', () => setOverviewAccount(b.dataset.acct)));
+    document.querySelectorAll('.tf-pill').forEach(b => b.addEventListener('click', () => {
+      state.overviewTf = b.dataset.tf;
+      document.querySelectorAll('.tf-pill').forEach(p => {
+        p.className = p.dataset.tf === state.overviewTf
+          ? 'tf-pill rounded-lg bg-slate-800 px-3 py-1 text-xs font-semibold text-white'
+          : 'tf-pill rounded-lg px-3 py-1 text-xs font-medium text-slate-400 hover:text-white';
+      });
+      renderOverview();
+    }));
+
+    document.getElementById('toggle-view-accounts').addEventListener('click', () => {
+      state.breakdownView = 'accounts';
+      document.getElementById('toggle-view-accounts').className = 'rounded-md bg-slate-800 px-2.5 py-1 font-semibold text-white';
+      document.getElementById('toggle-view-holdings').className = 'rounded-md px-2.5 py-1 font-medium text-slate-400 hover:text-white';
+      renderOverview();
+    });
+    document.getElementById('toggle-view-holdings').addEventListener('click', () => {
+      state.breakdownView = 'holdings';
+      document.getElementById('toggle-view-holdings').className = 'rounded-md bg-slate-800 px-2.5 py-1 font-semibold text-white';
+      document.getElementById('toggle-view-accounts').className = 'rounded-md px-2.5 py-1 font-medium text-slate-400 hover:text-white';
+      renderOverview();
+    });
+
+    document.querySelectorAll('.ghost-pill').forEach(b => b.addEventListener('click', () => {
+      state.ghostAcct = b.dataset.acct;
+      document.querySelectorAll('.ghost-pill').forEach(p => {
+        p.className = p.dataset.acct === state.ghostAcct
+          ? 'ghost-pill rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-[#060b14] transition'
+          : 'ghost-pill rounded-xl bg-[#060b14] border border-[#1e293b] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800';
+      });
+      renderBenchmark();
+    }));
+
+    document.getElementById('arena-include-main').addEventListener('change', renderArena);
+    document.getElementById('arena-mode-dollar').addEventListener('click', () => {
+      state.arenaMode = 'dollar';
+      document.getElementById('arena-mode-dollar').className = 'rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-[#060b14]';
+      document.getElementById('arena-mode-pct').className = 'rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white';
+      renderArena();
+    });
+    document.getElementById('arena-mode-pct').addEventListener('click', () => {
+      state.arenaMode = 'pct';
+      document.getElementById('arena-mode-pct').className = 'rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-[#060b14]';
+      document.getElementById('arena-mode-dollar').className = 'rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white';
+      renderArena();
+    });
+
+    document.getElementById('sim-preset').addEventListener('change', (e) => {
+      document.getElementById('sim-start').value = Math.round(Number(e.target.value));
+      renderSimulator();
+    });
+    ['sim-start', 'sim-dca', 'sim-rate', 'sim-years'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderSimulator);
+    });
+
+    // Startup: restore saved URLs/data or launch synthetic demo preview
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const savedUrls = JSON.parse(localStorage.getItem(LS_URLS_KEY) || 'null');
+        const savedData = JSON.parse(localStorage.getItem(LS_DATA_KEY) || 'null');
+        if (savedUrls) {
+          document.getElementById('csv-holdings-url').value = savedUrls.holdings || '';
+          document.getElementById('csv-history-url').value = savedUrls.history || '';
+          document.getElementById('csv-deposits-url').value = savedUrls.deposits || '';
+        }
+        if (savedData && (savedData.history?.length || savedData.holdings?.length)) {
+          state.holdings = savedData.holdings || [];
+          state.history = savedData.history || [];
+          state.deposits = savedData.deposits || [];
+          state.sourceLabel = savedData.sourceLabel || 'Cached Data';
+          updateHeaderSubtitle();
+          renderAll();
+          if (savedUrls && (savedUrls.holdings || savedUrls.history || savedUrls.deposits)) {
+            syncFromCSVUrls(savedUrls).catch(() => {});
+          }
+        } else {
+          loadDemoData();
+        }
+      } catch {
+        loadDemoData();
+      }
+    });
+  </script>
+</body>
+</html>
