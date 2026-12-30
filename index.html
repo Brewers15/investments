@@ -1,1 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>↗</text></svg>" />
+  <title>Investment Analytics Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-body: #050b16; --bg-card: #0b1324; --bg-card-alt: #0f1b33;
+      --bg-input: #070e1c; --border: #1b2a47; --border-strong: #2a406b;
+      --text-main: #f1f5f9; --text-muted: #94a3b8; --text-dim: #64748b;
+      --emerald: #10b981; --emerald-soft: rgba(16, 185, 129, 0.14);
+      --sky: #38bdf8; --purple: #a855f7; --amber: #f59e0b; --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-body); color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      line-height: 1.45; padding: 20px;
+    }
+    .container { max-width: 1320px; margin: 0 auto; }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(56,189,248,0.18));
+      border: 1px solid rgba(16,185,129,0.45); display: flex; align-items: center; justify-content: center;
+      color: var(--emerald); font-weight: 800; font-size: 18px;
+    }
+    .brand h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.015em; }
+    .brand-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 8px 14px; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--sky); background: var(--bg-card-alt); }
+    .btn-primary { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .btn-primary:hover { background: rgba(16, 185, 129, 0.24); border-color: var(--emerald); }
+    .btn-danger { background: rgba(244, 63, 94, 0.12); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 20px; }
+    .tab-btn { background: transparent; color: var(--text-muted); border: 1px solid transparent; border-radius: 8px; padding: 8px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+    .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.03); }
+    .tab-btn.active { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(16, 185, 129, 0.35); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .kpi-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+    .badge { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--emerald-soft); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .kpi-value { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .val-white { color: var(--text-main); } .val-sky { color: var(--sky); } .val-emerald { color: var(--emerald); } .val-purple { color: #c084fc; } .val-rose { color: var(--rose); }
+    .kpi-sub { font-size: 0.8rem; color: var(--text-muted); }
+    .filter-bar { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill { background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .pill:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .pill.active { background: var(--emerald); color: #04130d; border-color: var(--emerald); }
+    .idx-toggle { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .idx-toggle .dot { width: 8px; height: 8px; border-radius: 50%; opacity: 0.45; background: var(--text-muted); }
+    .idx-toggle.active-sp { color: #fde68a; border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); }
+    .idx-toggle.active-sp .dot { opacity: 1; background: #f59e0b; }
+    .idx-toggle.active-nq { color: #f5d0fe; border-color: rgba(217, 70, 239, 0.55); background: rgba(217, 70, 239, 0.12); }
+    .idx-toggle.active-nq .dot { opacity: 1; background: #d946ef; }
+    .idx-toggle.active-dj { color: #fecdd3; border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.12); }
+    .idx-toggle.active-dj .dot { opacity: 1; background: #f43f5e; }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--text-main); }
+    .card-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .chart-wrap { position: relative; height: 320px; width: 100%; }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row:hover { background: rgba(255,255,255,0.03); }
+    .tab-panel { display: none; } .tab-panel.active { display: block; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(2, 6, 15, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 14px; max-width: 640px; width: 100%; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+    .modal h2 { font-size: 1.1rem; margin-bottom: 6px; }
+    .modal p { font-size: 0.83rem; color: var(--text-muted); margin-bottom: 14px; }
+    .field-group { margin-bottom: 12px; }
+    .field-group label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    .field-group input, .field-group select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; color: var(--text-main); font-size: 0.84rem; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    .status-banner { background: var(--bg-card-alt); border: 1px solid var(--border-strong); border-radius: 10px; padding: 10px 14px; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .form-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; align-items: end; }
+    @media (max-width: 1024px) { .form-grid-5 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .form-grid-5 { grid-template-columns: 1fr; } }
+    textarea.csv-box {
+      width: 100%; min-height: 170px; background: var(--bg-input);
+      border: 1px solid var(--border-strong); border-radius: 10px;
+      padding: 12px; color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem; line-height: 1.4; margin-top: 10px;
+    }
+    .check-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-icon">↗</div>
+        <div>
+          <h1>Investment Analytics Portal</h1>
+          <div class="brand-meta">5 Accounts (Ally, Schwab-1, Schwab-P, Schwab-A, Schwab-B) • Daily Balances, Benchmarks &amp; Dividends</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="downloadHoldingsCsvBtn">⬇ Download Holdings.csv</button>
+        <button class="btn" id="downloadDivsCsvBtn">⬇ Download Dividends.csv</button>
+        <button class="btn" id="openSheetsModalBtn">🔗 Sheets / Webhook</button>
+      </div>
+    </div>
 
+    <div class="status-banner">
+      <span id="statusText">Loaded historical dividend tickers from dividends.csv + daily balances through 2026-12-29.</span>
+      <button class="btn" style="padding: 4px 10px; font-size: 0.76rem;" id="resetAllBtn">Reset All Saved Data</button>
+    </div>
+
+    <div class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview">Daily Balances</button>
+      <button class="tab-btn" data-tab="holdings">Holdings &amp; Cash</button>
+      <button class="tab-btn" data-tab="dividends">Dividends Received</button>
+      <button class="tab-btn" data-tab="trade">Trade &amp; CSV</button>
+    </div>
+
+    <div class="filter-bar">
+      <div class="pill-group" id="accountFilterGroup">
+        <button class="pill active" data-acct="Combined">Combined</button>
+        <button class="pill" data-acct="Ally">Ally</button>
+        <button class="pill" data-acct="Schwab-1">Schwab-1</button>
+        <button class="pill" data-acct="Schwab-P">Schwab-P</button>
+        <button class="pill" data-acct="Schwab-A">Schwab-A</button>
+        <button class="pill" data-acct="Schwab-B">Schwab-B</button>
+      </div>
+      <div class="pill-group" id="indexToggleGroup">
+        <span style="font-size:0.75rem; color:var(--text-dim); font-weight:700; margin-right:2px;">INDEX OVERLAY (BASE=100):</span>
+        <button class="idx-toggle active-sp" id="toggleSP" data-idx="SP"><span class="dot"></span>S&amp;P 500</button>
+        <button class="idx-toggle active-nq" id="toggleNQ" data-idx="NQ"><span class="dot"></span>NASDAQ</button>
+        <button class="idx-toggle active-dj" id="toggleDJ" data-idx="DJ"><span class="dot"></span>Dow</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Latest Balance</span><span class="badge" id="kpiAcctBadge">Combined</span></div>
+        <div class="kpi-value val-white" id="kpiValue">$0.00</div>
+        <div class="kpi-sub" id="kpiLatestDate">As of latest snapshot</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">vs. Prev Snapshot</span></div>
+        <div class="kpi-value val-sky" id="kpiDayPct">0.00%</div>
+        <div class="kpi-sub" id="kpiDayDollar">$0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Week (~7d) Change</span></div>
+        <div class="kpi-value val-emerald" id="kpiWeekPct">0.00%</div>
+        <div class="kpi-sub" id="kpiWeekDollar">$0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Month (~30d) Change</span></div>
+        <div class="kpi-value val-purple" id="kpiMonthPct">0.00%</div>
+        <div class="kpi-sub" id="kpiMonthDollar">$0.00</div>
+      </div>
+    </div>
+
+    <!-- TAB 1 (Default Homepage): Daily Balances + Day / Week / Month vs S&P 500, NASDAQ & Dow -->
+    <div class="tab-panel active" id="panel-overview">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="dailyChartTitle">Daily Balance Trajectory &amp; Benchmark Comparison</div>
+            <div class="card-subtitle">Tracks daily balance snapshots alongside normalized (Base = 100) S&amp;P 500, NASDAQ, and Dow series.</div>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="dailyBalanceChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Period Performance Comparison: Portfolio vs. S&amp;P 500, NASDAQ &amp; Dow</div>
+            <div class="card-subtitle">Compares latest snapshot against previous logged date, ~7-day (week) lookback, and ~30-day (month) lookback.</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Series</th>
+                <th class="num">Latest</th>
+                <th class="num">vs. Prev</th>
+                <th class="num">Week (~7d)</th>
+                <th class="num">Month (~30d)</th>
+              </tr>
+            </thead>
+            <tbody id="periodCompareBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Holdings & Cash -->
+    <div class="tab-panel" id="panel-holdings">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title" id="holdingsTableTitle">Holdings &amp; Cash Detail</div><div class="card-subtitle">Includes cumulative dividends received per ticker.</div></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Account</th><th>Ticker</th><th class="num">Shares</th><th class="num">Avg Cost</th>
+                <th class="num">Price</th><th class="num">Mkt Value</th><th class="num">Divs Rec'd</th><th class="num">Gain ($)</th>
+              </tr>
+            </thead>
+            <tbody id="holdingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Dividends Received -->
+    <div class="tab-panel" id="panel-dividends">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Log a Dividend Received</div>
+            <div class="card-subtitle">Check "Add to Account CASH" if the cash dividend increases your account CASH row.</div>
+          </div>
+        </div>
+        <form id="divForm" class="form-grid-5">
+          <div class="field-group">
+            <label for="divYear">Year</label>
+            <input type="number" id="divYear" min="2000" max="2035" value="2026" required />
+          </div>
+          <div class="field-group">
+            <label for="divAccount">Account</label>
+            <select id="divAccount">
+              <option value="Ally">Ally</option>
+              <option value="Schwab-1">Schwab-1</option>
+              <option value="Schwab-P">Schwab-P</option>
+              <option value="Schwab-A">Schwab-A</option>
+              <option value="Schwab-B">Schwab-B</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="divTicker">Ticker</label>
+            <input type="text" id="divTicker" placeholder="KSS" required />
+          </div>
+          <div class="field-group">
+            <label for="divAmount">Amount ($)</label>
+            <input type="number" id="divAmount" step="0.01" min="0.01" placeholder="12.50" required />
+          </div>
+          <div class="field-group" style="display:flex; flex-direction:column; gap:6px;">
+            <label class="check-inline"><input type="checkbox" id="divAddToCash" checked /> Add to Account CASH</label>
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:8px 12px;">+ Log Dividend</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Dividends Received by Year</div><div class="card-subtitle">Annual dividend totals across your log.</div></div></div>
+          <div class="chart-wrap" style="height: 270px;"><canvas id="divYearChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Dividends Received by Investment (Ticker)</div><div class="card-subtitle">Cumulative dividends received per symbol.</div></div></div>
+          <div style="max-height: 270px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>Ticker</th><th class="num">Payouts</th><th class="num">Total Received</th></tr></thead>
+              <tbody id="divByTickerBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Dividend Log CSV (Auto-Updated)</div><div class="card-subtitle">Updates whenever a dividend is added or removed.</div></div>
+          <button class="btn" id="copyDivCsvBtn">📋 Copy Dividends CSV</button>
+        </div>
+        <textarea id="liveDivCsvOutput" class="csv-box" readonly></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><div class="card-title" id="divLogTitle">Dividend Payout History Log</div><div class="card-subtitle">Showing most recent 100 entries.</div></div></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Year</th><th>Account</th><th>Ticker</th><th class="num">Amount ($)</th><th class="num">Action</th></tr></thead>
+            <tbody id="divLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Trade & CSV -->
+    <div class="tab-panel" id="panel-trade">
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Log a Trade (Auto-Updates Holdings, Cash &amp; CSV)</div><div class="card-subtitle">Buying deducts from account CASH; selling adds to account CASH.</div></div>
+        </div>
+        <form id="tradeForm" class="form-grid-5">
+          <div class="field-group">
+            <label for="trAccount">Account</label>
+            <select id="trAccount">
+              <option value="Ally">Ally</option>
+              <option value="Schwab-1">Schwab-1</option>
+              <option value="Schwab-P">Schwab-P</option>
+              <option value="Schwab-A">Schwab-A</option>
+              <option value="Schwab-B">Schwab-B</option>
+            </select>
+          </div>
+          <div class="field-group"><label for="trSide">Action</label><select id="trSide"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></div>
+          <div class="field-group"><label for="trTicker">Ticker</label><input type="text" id="trTicker" placeholder="AVUS" required /></div>
+          <div class="field-group"><label for="trShares">Shares</label><input type="number" id="trShares" step="any" min="0.0001" placeholder="5" required /></div>
+          <div class="field-group" style="display:flex; gap:8px; align-items:end;">
+            <div style="flex:1;"><label for="trPrice">Price ($)</label><input type="number" id="trPrice" step="0.01" min="0.0001" placeholder="123.66" required /></div>
+            <button type="submit" class="btn btn-primary" style="padding:8px 12px;">+ Trade</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Live Holdings CSV</div><div class="card-subtitle">Auto-updates on every trade and cash dividend adjustment.</div></div>
+          <button class="btn" id="copyHoldingsCsvBtn">📋 Copy Holdings CSV</button>
+        </div>
+        <textarea id="liveHoldingsCsvOutput" class="csv-box" readonly></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="sheetsModal">
+    <div class="modal">
+      <h2>Google Sheets CSV Sync</h2>
+      <p>Configure published Google Sheet CSV URLs to pull live daily history and holdings.</p>
+      <div class="field-group"><label for="csvHistoryUrl">History CSV URL</label><input type="url" id="csvHistoryUrl" /></div>
+      <div class="field-group"><label for="csvHoldingsUrl">Holdings CSV URL</label><input type="url" id="csvHoldingsUrl" /></div>
+      <div class="modal-footer">
+        <button class="btn" id="closeSheetsModalBtn">Cancel</button>
+        <button class="btn btn-primary" id="saveSyncSheetsBtn">Save &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BUILT_IN_HOLDINGS = [{"account":"Ally","ticker":"AAPL","shares":1,"costBasis":117.6,"price":343.76,"dayChangePct":-0.55},{"account":"Ally","ticker":"AMD","shares":1,"costBasis":107.4,"price":484.13,"dayChangePct":0.63},{"account":"Ally","ticker":"AMZN","shares":5,"costBasis":233.75,"price":274.04,"dayChangePct":-0.06},{"account":"Ally","ticker":"AVDE","shares":6,"costBasis":61.6,"price":86.22,"dayChangePct":-0.45},{"account":"Ally","ticker":"AVUS","shares":63,"costBasis":116.22,"price":123.66,"dayChangePct":-0.16},{"account":"Ally","ticker":"AVUV","shares":43,"costBasis":116.84,"price":113.2,"dayChangePct":0},{"account":"Ally","ticker":"BABA","shares":4,"costBasis":131.71,"price":83.26,"dayChangePct":-2.38},{"account":"Ally","ticker":"EAT","shares":1,"costBasis":35.85,"price":216.7,"dayChangePct":-1.28},{"account":"Ally","ticker":"EFV","shares":8,"costBasis":27.07,"price":38.01,"dayChangePct":-0.42},{"account":"Ally","ticker":"FNDC","shares":4,"costBasis":38.76,"price":47.54,"dayChangePct":-0.67},{"account":"Ally","ticker":"GOOGL","shares":3,"costBasis":316.87,"price":290.16,"dayChangePct":-0.94},{"account":"Ally","ticker":"HLT","shares":2,"costBasis":104.25,"price":358.35,"dayChangePct":0.3},{"account":"Ally","ticker":"IJR","shares":1,"costBasis":108.05,"price":134.04,"dayChangePct":-0.2},{"account":"Ally","ticker":"IWP","shares":3,"costBasis":111.65,"price":131.98,"dayChangePct":-0.36},{"account":"Ally","ticker":"IWV","shares":5,"costBasis":206.44,"price":419.47,"dayChangePct":-0.22},{"account":"Ally","ticker":"IWX","shares":6,"costBasis":76.99,"price":112.73,"dayChangePct":-0.01},{"account":"Ally","ticker":"JD","shares":17,"costBasis":33.4,"price":27.42,"dayChangePct":0.37},{"account":"Ally","ticker":"KO","shares":15,"costBasis":51.76,"price":94.86,"dayChangePct":0.77},{"account":"Ally","ticker":"KR","shares":5,"costBasis":31.58,"price":69.5,"dayChangePct":0.54},{"account":"Ally","ticker":"META","shares":2,"costBasis":437,"price":729.11,"dayChangePct":-1.06},{"account":"Ally","ticker":"NFLX","shares":4,"costBasis":91.4,"price":64.6,"dayChangePct":-1.51},{"account":"Ally","ticker":"NVDA","shares":13,"costBasis":174.72,"price":141.85,"dayChangePct":0.01},{"account":"Ally","ticker":"QQQ","shares":5,"costBasis":309.21,"price":678.67,"dayChangePct":-0.32},{"account":"Ally","ticker":"RPV","shares":10,"costBasis":79.24,"price":118.03,"dayChangePct":0.31},{"account":"Ally","ticker":"SCHD","shares":36,"costBasis":28.34,"price":34.93,"dayChangePct":0.32},{"account":"Ally","ticker":"SPYM","shares":33,"costBasis":71.96,"price":86.89,"dayChangePct":-0.21},{"account":"Ally","ticker":"T","shares":11,"costBasis":18.75,"price":24.48,"dayChangePct":0.06},{"account":"Ally","ticker":"TGT","shares":10,"costBasis":138.52,"price":162.17,"dayChangePct":2.71},{"account":"Ally","ticker":"UPS","shares":5,"costBasis":87.48,"price":115.39,"dayChangePct":0.2},{"account":"Ally","ticker":"VIOO","shares":8,"costBasis":79.25,"price":123.72,"dayChangePct":-0.17},{"account":"Ally","ticker":"VIOV","shares":12,"costBasis":73.32,"price":106.61,"dayChangePct":0.06},{"account":"Ally","ticker":"CASH","shares":1,"costBasis":188.32,"price":188.32,"dayChangePct":0},{"account":"Schwab-1","ticker":"CRLBF","shares":5,"costBasis":16.37,"price":0.26,"dayChangePct":0.78},{"account":"Schwab-1","ticker":"KO","shares":1.04,"costBasis":52.29,"price":94.86,"dayChangePct":0.77},{"account":"Schwab-1","ticker":"MSFT","shares":0.13,"costBasis":417.42,"price":463.73,"dayChangePct":-0.62},{"account":"Schwab-1","ticker":"UNH","shares":0.63,"costBasis":320.02,"price":355.21,"dayChangePct":1.37},{"account":"Schwab-1","ticker":"AVUS","shares":3.0838,"costBasis":88.05,"price":123.66,"dayChangePct":-0.16},{"account":"Schwab-1","ticker":"AVUV","shares":3.0946,"costBasis":96.25,"price":113.2,"dayChangePct":0},{"account":"Schwab-1","ticker":"RPV","shares":2.1207,"costBasis":87.32,"price":118.03,"dayChangePct":0.31},{"account":"Schwab-1","ticker":"CASH","shares":1,"costBasis":0.43,"price":0.43,"dayChangePct":0},{"account":"Schwab-P","ticker":"NVDA","shares":0.6309,"costBasis":175.92,"price":141.85,"dayChangePct":0.01},{"account":"Schwab-P","ticker":"ULTA","shares":0.0649,"costBasis":384.75,"price":604.03,"dayChangePct":-1.38},{"account":"Schwab-P","ticker":"UNH","shares":0.2858,"costBasis":326.42,"price":355.21,"dayChangePct":1.37},{"account":"Schwab-P","ticker":"WMT","shares":3.0735,"costBasis":44.82,"price":124.33,"dayChangePct":-0.3},{"account":"Schwab-P","ticker":"AVUS","shares":5.1089,"costBasis":95.11,"price":123.66,"dayChangePct":-0.16},{"account":"Schwab-P","ticker":"AVUV","shares":3.1388,"costBasis":81.03,"price":113.2,"dayChangePct":0},{"account":"Schwab-P","ticker":"EFV","shares":4.3238,"costBasis":26.8,"price":38.01,"dayChangePct":-0.42},{"account":"Schwab-P","ticker":"FNDC","shares":3.3303,"costBasis":37.15,"price":47.54,"dayChangePct":-0.67},{"account":"Schwab-P","ticker":"IJR","shares":2.0963,"costBasis":111.17,"price":134.04,"dayChangePct":-0.2},{"account":"Schwab-P","ticker":"RPV","shares":2.1374,"costBasis":82.04,"price":118.03,"dayChangePct":0.31},{"account":"Schwab-P","ticker":"SPYM","shares":3.0574,"costBasis":75.73,"price":86.89,"dayChangePct":-0.21},{"account":"Schwab-P","ticker":"CASH","shares":1,"costBasis":0.36,"price":0.36,"dayChangePct":0},{"account":"Schwab-A","ticker":"AMZN","shares":0.0984,"costBasis":263.82,"price":274.04,"dayChangePct":-0.06},{"account":"Schwab-A","ticker":"JD","shares":4,"costBasis":36.24,"price":27.42,"dayChangePct":0.37},{"account":"Schwab-A","ticker":"NVDA","shares":0.1117,"costBasis":135.09,"price":141.85,"dayChangePct":0.01},{"account":"Schwab-A","ticker":"UNH","shares":0.0765,"costBasis":357.25,"price":355.21,"dayChangePct":1.37},{"account":"Schwab-A","ticker":"V","shares":0.0307,"costBasis":265.8,"price":447.08,"dayChangePct":-0.03},{"account":"Schwab-A","ticker":"AVDE","shares":2.1775,"costBasis":62.39,"price":86.22,"dayChangePct":-0.45},{"account":"Schwab-A","ticker":"AVUS","shares":6.1745,"costBasis":87.39,"price":123.66,"dayChangePct":-0.16},{"account":"Schwab-A","ticker":"AVUV","shares":6.2397,"costBasis":88.89,"price":113.2,"dayChangePct":0},{"account":"Schwab-A","ticker":"RPV","shares":4.2742,"costBasis":82.54,"price":118.03,"dayChangePct":0.31},{"account":"Schwab-A","ticker":"SPYM","shares":2.0456,"costBasis":73.32,"price":86.89,"dayChangePct":-0.21},{"account":"Schwab-A","ticker":"CASH","shares":1,"costBasis":0.26,"price":0.26,"dayChangePct":0},{"account":"Schwab-B","ticker":"NVDA","shares":0.7138,"costBasis":205.03,"price":141.85,"dayChangePct":0.01},{"account":"Schwab-B","ticker":"AVUS","shares":3.0737,"costBasis":96.3,"price":123.66,"dayChangePct":-0.16},{"account":"Schwab-B","ticker":"AVUV","shares":2.0585,"costBasis":106.74,"price":113.2,"dayChangePct":0},{"account":"Schwab-B","ticker":"IJR","shares":1.0482,"costBasis":101.75,"price":134.04,"dayChangePct":-0.2},{"account":"Schwab-B","ticker":"RPV","shares":2.1501,"costBasis":84.45,"price":118.03,"dayChangePct":0.31},{"account":"Schwab-B","ticker":"SPYM","shares":2.0487,"costBasis":69.84,"price":86.89,"dayChangePct":-0.21},{"account":"Schwab-B","ticker":"CASH","shares":1,"costBasis":0.6,"price":0.6,"dayChangePct":0}];
+    const BUILT_IN_DIVIDENDS = [{"y":2015,"t":"KSS","a":2.25},{"y":2016,"t":"KSS","a":10.0},{"y":2017,"t":"KSS","a":11.0},{"y":2018,"t":"KSS","a":12.2},{"y":2018,"t":"SBUX","a":2.52},{"y":2019,"t":"TGT","a":17.46},{"y":2019,"t":"KSS","a":25.46},{"y":2020,"t":"TGT","a":37.52},{"y":2020,"t":"ABT","a":1.44},{"y":2020,"t":"ACI","a":1.5},{"y":2020,"t":"DOW","a":4.9},{"y":2020,"t":"DRI","a":2.4},{"y":2020,"t":"IWV","a":3.31},{"y":2020,"t":"KSS","a":7.74},{"y":2020,"t":"MGM","a":0.01},{"y":2020,"t":"QQQ","a":2.25},{"y":2020,"t":"RTX","a":1.9},{"y":2020,"t":"SBUX","a":4.5},{"y":2020,"t":"VIOO","a":3.65},{"y":2020,"t":"VIOO","a":1.48},{"y":2020,"t":"VNQ","a":6.69},{"y":2020,"t":"VONV","a":2.32},{"y":2020,"t":"WFC","a":2.0},{"y":2020,"t":"WMT","a":2.7},{"y":2021,"t":"WMT","a":2.7},{"y":2021,"t":"ACI","a":1.5},{"y":2021,"t":"COST","a":0.7},{"y":2021,"t":"INTC","a":1.04},{"y":2021,"t":"KR","a":0.9},{"y":2021,"t":"WFC","a":0.5},{"y":2021,"t":"SBUX","a":4.5},{"y":2021,"t":"TGT","a":3.4},{"y":2021,"t":"MSFT","a":0.56},{"y":2021,"t":"DOW","a":2.1},{"y":2021,"t":"DD","a":0.6},{"y":2021,"t":"MGM","a":0.02},{"y":2021,"t":"PSEC","a":0.42},{"y":2021,"t":"AVUS","a":0.33},{"y":2021,"t":"VNQ","a":2.63},{"y":2021,"t":"RPV","a":0.81},{"y":2021,"t":"VOO","a":1.26},{"y":2021,"t":"PEP","a":2.05},{"y":2021,"t":"VIOV","a":1.78},{"y":2021,"t":"IWV","a":3.45},{"y":2021,"t":"VONV","a":2.56},{"y":2021,"t":"KSS","a":1.25},{"y":2021,"t":"KO","a":5.88},{"y":2021,"t":"NKE","a":0.28},{"y":2021,"t":"WMT","a":5.5},{"y":2021,"t":"PSEC","a":1.02},{"y":2021,"t":"QQQ","a":1.97},{"y":2021,"t":"ACI","a":1.5},{"y":2021,"t":"AAPL","a":0.22},{"y":2021,"t":"COST","a":0.79},{"y":2021,"t":"PSEC","a":1.02},{"y":2021,"t":"SBUX","a":4.5},{"y":2021,"t":"WMT","a":5.5},{"y":2021,"t":"WFC","a":0.5},{"y":2021,"t":"KR","a":0.9},{"y":2021,"t":"DOW","a":2.8},{"y":2021,"t":"TGT","a":4.76},{"y":2021,"t":"DOW","a":2.8},{"y":2021,"t":"MGM","a":0.02},{"y":2021,"t":"DD","a":0.6},{"y":2021,"t":"IWV","a":2.68},{"y":2021,"t":"EFV","a":3.51},{"y":2021,"t":"PSEC","a":1.02},{"y":2021,"t":"KSS","a":1.25},{"y":2021,"t":"BAC","a":0.9},{"y":2021,"t":"AVUS","a":0.8},{"y":2021,"t":"AVDE","a":0.7},{"y":2021,"t":"AVUV","a":0.35},{"y":2021,"t":"FNDC","a":0.83},{"y":2021,"t":"VIOV","a":1.84},{"y":2021,"t":"VNQ","a":3.65},{"y":2021,"t":"PEP","a":2.15},{"y":2021,"t":"RPV","a":1.15},{"y":2021,"t":"NKE","a":0.28},{"y":2021,"t":"KO","a":5.88},{"y":2021,"t":"VONV","a":2.68},{"y":2021,"t":"VOO","a":1.33},{"y":2021,"t":"PSEC","a":1.02},{"y":2021,"t":"GAP","a":0.6},{"y":2021,"t":"QQQ","a":1.98},{"y":2021,"t":"ACI","a":1.5},{"y":2021,"t":"AAPL","a":0.22},{"y":2021,"t":"PSEC","a":1.02},{"y":2021,"t":"SBUX","a":4.5},{"y":2021,"t":"EFV","a":4.27},{"y":2021,"t":"AVUV","a":0.97},{"y":2021,"t":"AVUS","a":1.08},{"y":2021,"t":"VONV","a":3.72},{"y":2021,"t":"AVDE","a":3.44},{"y":2021,"t":"KSS","a":1.25},{"y":2021,"t":"PSEC","a":1.02},{"y":2021,"t":"VOO","a":1.53},{"y":2021,"t":"VIOO","a":4.87},{"y":2021,"t":"VIOV","a":4.05},{"y":2021,"t":"VNQ","a":5.27},{"y":2021,"t":"QQQ","a":2.46},{"y":2021,"t":"RPV","a":1.76},{"y":2021,"t":"MSOS","a":0.21},{"y":2021,"t":"BAC","a":0.42},{"y":2022,"t":"BAC","a":0.44},{"y":2022,"t":"HLT","a":0.3},{"y":2022,"t":"VNQ","a":6.98},{"y":2022,"t":"VIOO","a":7.86},{"y":2022,"t":"RPV","a":4.89},{"y":2022,"t":"VIOV","a":6.68},{"y":2022,"t":"VOO","a":1.67},{"y":2022,"t":"KSS","a":2.5},{"y":2022,"t":"PSEC","a":1.62},{"y":2022,"t":"VONV","a":4.67},{"y":2022,"t":"AVUV","a":0.84},{"y":2022,"t":"AVDE","a":2.12},{"y":2022,"t":"AVUS","a":1.29},{"y":2022,"t":"IWV","a":5.36},{"y":2022,"t":"EFV","a":2.14},{"y":2022,"t":"MGM","a":0.02},{"y":2022,"t":"KSS","a":6.6},{"y":2022,"t":"DD","a":0.66},{"y":2022,"t":"TGT","a":8.64},{"y":2022,"t":"FNDC","a":1.96},{"y":2022,"t":"DOW","a":7.7},{"y":2022,"t":"WFC","a":1.5},{"y":2022,"t":"KR","a":1.3},{"y":2022,"t":"SBUX","a":5.3},{"y":2022,"t":"BLMN","a":0.42},{"y":2022,"t":"PSEC","a":1.62},{"y":2022,"t":"OMF","a":5.7},{"y":2022,"t":"ACI","a":1.8},{"y":2022,"t":"AAPL","a":0.23},{"y":2022,"t":"QQQ","a":2.59},{"y":2022,"t":"GAP","a":0.75},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"KSS","a":6.16},{"y":2022,"t":"VIOV","a":3.33},{"y":2022,"t":"VONV","a":3.83},{"y":2022,"t":"VOO","a":1.47},{"y":2022,"t":"PEP","a":2.3},{"y":2022,"t":"IWV","a":4.88},{"y":2022,"t":"BAC","a":0.44},{"y":2022,"t":"VNQ","a":4.58},{"y":2022,"t":"AVUS","a":1.14},{"y":2022,"t":"RPV","a":2.56},{"y":2022,"t":"HLT","a":0.3},{"y":2022,"t":"AVUV","a":0.71},{"y":2022,"t":"KSS","a":2.5},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"MGM","a":0.02},{"y":2022,"t":"DD","a":0.66},{"y":2022,"t":"TGT","a":7.56},{"y":2022,"t":"DOW","a":6.3},{"y":2022,"t":"WMT","a":5.6},{"y":2022,"t":"KR","a":1.3},{"y":2022,"t":"WFC","a":1.5},{"y":2022,"t":"SBUX","a":4.9},{"y":2022,"t":"BLMN","a":0.42},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"OMF","a":5.7},{"y":2022,"t":"AAPL","a":0.23},{"y":2022,"t":"ACI","a":1.8},{"y":2022,"t":"QQQ","a":2.64},{"y":2022,"t":"GAP","a":0.75},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"VONV","a":3.73},{"y":2022,"t":"VOO","a":1.43},{"y":2022,"t":"KSS","a":6.16},{"y":2022,"t":"RPV","a":2.41},{"y":2022,"t":"PEP","a":2.3},{"y":2022,"t":"VIOV","a":2.23},{"y":2022,"t":"VNQ","a":2.85},{"y":2022,"t":"FNDC","a":0.51},{"y":2022,"t":"AVUS","a":1.05},{"y":2022,"t":"BAC","a":0.42},{"y":2022,"t":"AVUV","a":0.59},{"y":2022,"t":"HLT","a":0.3},{"y":2022,"t":"AVDE","a":3.82},{"y":2022,"t":"KSS","a":2.5},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"DD","a":0.66},{"y":2022,"t":"IWV","a":3.17},{"y":2022,"t":"EFV","a":5.51},{"y":2022,"t":"MGM","a":0.02},{"y":2022,"t":"DOW","a":6.3},{"y":2022,"t":"TGT","a":6.3},{"y":2022,"t":"KR","a":1.05},{"y":2022,"t":"WFC","a":1.25},{"y":2022,"t":"WMT","a":5.6},{"y":2022,"t":"SBUX","a":4.9},{"y":2022,"t":"BLMN","a":0.42},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"OMF","a":5.7},{"y":2022,"t":"AAPL","a":0.23},{"y":2022,"t":"ACI","a":1.8},{"y":2022,"t":"QQQ","a":2.17},{"y":2022,"t":"GAP","a":0.75},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"WMT","a":5.6},{"y":2022,"t":"KSS","a":6.16},{"y":2022,"t":"RPV","a":0.98},{"y":2022,"t":"PEP","a":2.15},{"y":2022,"t":"KSS","a":2.5},{"y":2022,"t":"IWV","a":3.83},{"y":2022,"t":"VONV","a":3.01},{"y":2022,"t":"VOO","a":1.37},{"y":2022,"t":"VIOV","a":1.35},{"y":2022,"t":"VNQ","a":2.88},{"y":2022,"t":"BAC","a":0.42},{"y":2022,"t":"AVUS","a":0.86},{"y":2022,"t":"AVUV","a":0.45},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"BLMN","a":0.42},{"y":2022,"t":"MGM","a":0.02},{"y":2022,"t":"DD","a":0.66},{"y":2022,"t":"DOW","a":6.3},{"y":2022,"t":"TGT","a":6.3},{"y":2022,"t":"WFC","a":1.25},{"y":2022,"t":"KR","a":1.05},{"y":2022,"t":"SBUX","a":4.9},{"y":2022,"t":"OMF","a":5.7},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"AAPL","a":0.22},{"y":2022,"t":"ACI","a":1.8},{"y":2022,"t":"GAP","a":0.6},{"y":2022,"t":"PSEC","a":1.02},{"y":2022,"t":"PEP","a":2.15},{"y":2022,"t":"EFV","a":0.42},{"y":2022,"t":"FNDC","a":0.09},{"y":2022,"t":"WMT","a":5.5},{"y":2023,"t":"WMT","a":5.6},{"y":2023,"t":"QQQ","a":3.28},{"y":2023,"t":"PEP","a":2.3},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"ACI","a":102.75},{"y":2023,"t":"GAP","a":0.75},{"y":2023,"t":"LUV","a":1.8},{"y":2023,"t":"ACI","a":2.4},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"AAPL","a":0.23},{"y":2023,"t":"SBUX","a":5.3},{"y":2023,"t":"OMF","a":6.0},{"y":2023,"t":"KR","a":1.3},{"y":2023,"t":"WFC","a":1.5},{"y":2023,"t":"TGT","a":8.64},{"y":2023,"t":"DOW","a":8.4},{"y":2023,"t":"DD","a":0.72},{"y":2023,"t":"BLMN","a":1.2},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"GAP","a":0.75},{"y":2023,"t":"QQQ","a":2.36},{"y":2023,"t":"DD","a":0.72},{"y":2023,"t":"EFV","a":5.26},{"y":2023,"t":"IWV","a":3.23},{"y":2023,"t":"TGT","a":8.64},{"y":2023,"t":"DOW","a":8.4},{"y":2023,"t":"WYNN","a":0.25},{"y":2023,"t":"WFC","a":1.5},{"y":2023,"t":"KR","a":1.3},{"y":2023,"t":"WMT","a":5.7},{"y":2023,"t":"SBUX","a":5.3},{"y":2023,"t":"BLMN","a":1.2},{"y":2023,"t":"AAPL","a":0.24},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"OMF","a":6.0},{"y":2023,"t":"ACI","a":2.4},{"y":2023,"t":"T","a":1.11},{"y":2023,"t":"ACI","a":2.4},{"y":2023,"t":"OMF","a":6.0},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"AAPL","a":0.24},{"y":2023,"t":"BLMN","a":1.2},{"y":2023,"t":"SBUX","a":5.3},{"y":2023,"t":"WMT","a":5.7},{"y":2023,"t":"KR","a":1.3},{"y":2023,"t":"WFC","a":1.5},{"y":2023,"t":"WYNN","a":0.25},{"y":2023,"t":"DOW","a":8.4},{"y":2023,"t":"TGT","a":8.64},{"y":2023,"t":"IWV","a":3.23},{"y":2023,"t":"#FIELD!","a":5.26},{"y":2023,"t":"DD","a":0.72},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"KSS","a":2.5},{"y":2023,"t":"RPV","a":4.48},{"y":2023,"t":"AVUS","a":1.66},{"y":2023,"t":"AVUV","a":0.74},{"y":2023,"t":"AVDE","a":6.29},{"y":2023,"t":"FNDC","a":0.95},{"y":2023,"t":"VONV","a":3.83},{"y":2023,"t":"BAC","a":0.44},{"y":2023,"t":"PEP","a":2.53},{"y":2023,"t":"HLT","a":0.3},{"y":2023,"t":"KO","a":6.9},{"y":2023,"t":"VOO","a":1.58},{"y":2023,"t":"VIOV","a":4.21},{"y":2023,"t":"VNQ","a":5.57},{"y":2023,"t":"LUV","a":1.8},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"GAP","a":0.75},{"y":2023,"t":"QQQ","a":2.52},{"y":2023,"t":"T","a":1.11},{"y":2023,"t":"ACI","a":2.4},{"y":2023,"t":"OMF","a":6.0},{"y":2023,"t":"AAPL","a":0.24},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"BLMN","a":1.2},{"y":2023,"t":"SBUX","a":5.3},{"y":2023,"t":"WYNN","a":0.25},{"y":2023,"t":"WFC","a":1.75},{"y":2023,"t":"KR","a":1.45},{"y":2023,"t":"WMT","a":5.7},{"y":2023,"t":"DOW","a":8.4},{"y":2023,"t":"TGT","a":8.8},{"y":2023,"t":"DD","a":0.72},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"KSS","a":2.5},{"y":2023,"t":"RPV","a":4.11},{"y":2023,"t":"AVUV","a":0.72},{"y":2023,"t":"VONV","a":5.05},{"y":2023,"t":"AVUS","a":1.6},{"y":2023,"t":"LUV","a":1.8},{"y":2023,"t":"HLT","a":0.3},{"y":2023,"t":"PEP","a":2.53},{"y":2023,"t":"BAC","a":0.48},{"y":2023,"t":"KO","a":6.9},{"y":2023,"t":"IWV","a":5.04},{"y":2023,"t":"VNQ","a":4.36},{"y":2023,"t":"VIOV","a":5.21},{"y":2023,"t":"VOO","a":1.49},{"y":2023,"t":"KDP","a":0.22},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"GAP","a":0.75},{"y":2023,"t":"QQQ","a":2.68},{"y":2023,"t":"T","a":1.11},{"y":2023,"t":"OMF","a":6.0},{"y":2023,"t":"ACI","a":2.4},{"y":2023,"t":"AAPL","a":0.24},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"SBUX","a":5.7},{"y":2023,"t":"BLMN","a":1.2},{"y":2023,"t":"WYNN","a":0.25},{"y":2023,"t":"KR","a":1.45},{"y":2023,"t":"WFC","a":1.75},{"y":2023,"t":"DOW","a":8.4},{"y":2023,"t":"TGT","a":8.8},{"y":2023,"t":"FNDC","a":3.04},{"y":2023,"t":"DD","a":0.72},{"y":2023,"t":"KO","a":6.9},{"y":2023,"t":"PSEC","a":1.92},{"y":2023,"t":"KSS","a":2.5},{"y":2023,"t":"AVDE","a":4.63},{"y":2023,"t":"AVUS","a":3.08},{"y":2023,"t":"AVUV","a":0.88},{"y":2023,"t":"RPV","a":4.51},{"y":2023,"t":"VONV","a":6.47},{"y":2023,"t":"VIOV","a":8.1},{"y":2023,"t":"VIOO","a":11.67},{"y":2023,"t":"VOO","a":1.8},{"y":2023,"t":"IWV","a":5.31},{"y":2023,"t":"VNQ","a":6.41},{"y":2023,"t":"EFV","a":3.83},{"y":2023,"t":"HLT","a":0.3},{"y":2023,"t":"BAC","a":0.48},{"y":2023,"t":"QQQ","a":4.04},{"y":2024,"t":"WMT","a":5.7},{"y":2024,"t":"PEP","a":2.53},{"y":2024,"t":"DIS","a":0.6},{"y":2024,"t":"LUV","a":1.8},{"y":2024,"t":"QQQ","a":1.08},{"y":2024,"t":"PSEC","a":1.92},{"y":2024,"t":"KDP","a":0.22},{"y":2024,"t":"GAP","a":0.75},{"y":2024,"t":"T","a":2.5},{"y":2024,"t":"ACI","a":2.4},{"y":2024,"t":"AAPL","a":0.24},{"y":2024,"t":"PSEC","a":1.92},{"y":2024,"t":"OMF","a":6.0},{"y":2024,"t":"SBUX","a":5.7},{"y":2024,"t":"WYNN","a":0.25},{"y":2024,"t":"KR","a":1.45},{"y":2024,"t":"WFC","a":1.75},{"y":2024,"t":"DOW","a":8.4},{"y":2024,"t":"TGT","a":8.8},{"y":2024,"t":"DD","a":0.76},{"y":2024,"t":"PSEC","a":1.92},{"y":2024,"t":"BLMN","a":1.2},{"y":2024,"t":"RPV","a":5.32},{"y":2024,"t":"AVUS","a":2.88},{"y":2024,"t":"AVUV","a":0.92},{"y":2024,"t":"VONV","a":5.69},{"y":2024,"t":"META","a":0.5},{"y":2024,"t":"HLT","a":0.3},{"y":2024,"t":"VNQ","a":4.39},{"y":2024,"t":"VOO","a":1.54},{"y":2024,"t":"VIOV","a":2.4},{"y":2024,"t":"LUV","a":1.8},{"y":2024,"t":"IWX","a":1.39},{"y":2024,"t":"IJR","a":0.33},{"y":2024,"t":"IWV","a":3.76},{"y":2024,"t":"IWP","a":0.24},{"y":2024,"t":"KO","a":7.28},{"y":2024,"t":"BAC","a":0.48},{"y":2024,"t":"PEP","a":2.53},{"y":2024,"t":"WMT","a":5.19},{"y":2024,"t":"KSS","a":2.5},{"y":2024,"t":"KDP","a":0.22},{"y":2024,"t":"PSEC","a":1.92},{"y":2024,"t":"QQQ","a":2.87},{"y":2024,"t":"GAP","a":0.75},{"y":2024,"t":"T","a":2.5},{"y":2024,"t":"ACI","a":2.4},{"y":2024,"t":"AAPL","a":0.25},{"y":2024,"t":"OMF","a":6.24},{"y":2024,"t":"PSEC","a":1.92},{"y":2024,"t":"WMT","a":5.19},{"y":2024,"t":"WYNN","a":0.25},{"y":2024,"t":"SBUX","a":3.42},{"y":2024,"t":"BLMN","a":1.2},{"y":2024,"t":"KR","a":1.45},{"y":2024,"t":"WFC","a":1.75},{"y":2024,"t":"TGT","a":8.8},{"y":2024,"t":"DOW","a":8.4},{"y":2024,"t":"IWP","a":0.21},{"y":2024,"t":"EFV.H","a":6.14},{"y":2024,"t":"IWX","a":1.4},{"y":2024,"t":"IJR","a":0.39},{"y":2024,"t":"IWV","a":3.86},{"y":2024,"t":"DD","a":0.76},{"y":2024,"t":"PSEC","a":1.92},{"y":2024,"t":"AVUS","a":3.88},{"y":2024,"t":"AVDE","a":7.03},{"y":2024,"t":"AVUV","a":2.57},{"y":2024,"t":"META","a":0.5},{"y":2024,"t":"KSS","a":2.5},{"y":2024,"t":"BAC","a":0.48},{"y":2024,"t":"HLT","a":0.3},{"y":2024,"t":"PEP","a":2.71},{"y":2024,"t":"RPV","a":4.13},{"y":2024,"t":"VONV","a":6.61},{"y":2024,"t":"KO","a":7.28},{"y":2024,"t":"FNDC","a":1.03},{"y":2024,"t":"VNQ","a":6.2},{"y":2024,"t":"VIOV","a":5.68},{"y":2024,"t":"VOO","a":1.78},{"y":2024,"t":"LUV","a":1.8},{"y":2024,"t":"KDP","a":0.22},{"y":2024,"t":"PSEC","a":1.92},{"y":2024,"t":"DIS","a":0.9},{"y":2024,"t":"GAP","a":0.75},{"y":2024,"t":"QQQ","a":3.81},{"y":2024,"t":"T","a":2.5},{"y":2024,"t":"ACI","a":2.4},{"y":2024,"t":"AAPL","a":0.25},{"y":2024,"t":"OMF","a":6.24},{"y":2024,"t":"PSEC","a":1.92},{"y":2024,"t":"WYNN","a":0.25},{"y":2024,"t":"SBUX","a":3.42},{"y":2024,"t":"WFC","a":2.0},{"y":2024,"t":"KR","a":1.6},{"y":2024,"t":"WMT","a":5.19},{"y":2024,"t":"BLMN","a":1.2},{"y":2024,"t":"TGT","a":10.08},{"y":2024,"t":"DOW","a":8.4},{"y":2024,"t":"GOOGL","a":0.2},{"y":2024,"t":"DD","a":0.76},{"y":2024,"t":"PSEC","a":1.92},{"y":2024,"t":"AVUS","a":4.57},{"y":2024,"t":"AVUV","a":2.71},{"y":2024,"t":"LUV","a":1.8},{"y":2024,"t":"META","a":0.5},{"y":2024,"t":"RPV","a":5.01},{"y":2024,"t":"HLT","a":0.3},{"y":2024,"t":"IJR","a":0.51},{"y":2024,"t":"VONV","a":7.43},{"y":2024,"t":"PEP","a":2.71},{"y":2024,"t":"IWX","a":1.37},{"y":2024,"t":"IWP","a":0.5},{"y":2024,"t":"IWV","a":5.39},{"y":2024,"t":"VIOV","a":6.09},{"y":2024,"t":"KO","a":7.28},{"y":2024,"t":"VOO","a":4.92},{"y":2024,"t":"VNQ","a":4.88},{"y":2024,"t":"KDP","a":0.23},{"y":2024,"t":"PSEC","a":1.94},{"y":2024,"t":"GAP","a":0.75},{"y":2024,"t":"QQQ","a":3.38},{"y":2024,"t":"T","a":2.5},{"y":2024,"t":"ACI","a":0.6},{"y":2024,"t":"O","a":0.53},{"y":2024,"t":"AAPL","a":0.25},{"y":2024,"t":"WYNN","a":0.25},{"y":2024,"t":"SBUX","a":3.66},{"y":2024,"t":"WFC","a":2.0},{"y":2024,"t":"KR","a":1.6},{"y":2024,"t":"TGT","a":10.04},{"y":2024,"t":"BLMN","a":1.2},{"y":2024,"t":"DOW","a":7.0},{"y":2024,"t":"SCHD","a":9.26},{"y":2024,"t":"GOOGL","a":0.2},{"y":2024,"t":"KO","a":7.28},{"y":2024,"t":"DD","a":0.76},{"y":2024,"t":"FNDC","a":3.87},{"y":2024,"t":"AVUS","a":5.47},{"y":2024,"t":"AVDE","a":5.1},{"y":2024,"t":"AVUV","a":3.04},{"y":2024,"t":"IWX","a":2.06},{"y":2024,"t":"EFV","a":3.65},{"y":2024,"t":"IWV","a":5.09},{"y":2024,"t":"IJR","a":1.14},{"y":2024,"t":"IWP","a":0.36},{"y":2024,"t":"VONV","a":7.43},{"y":2024,"t":"VIOV","a":5.8},{"y":2024,"t":"VOO","a":5.22},{"y":2024,"t":"VIOO","a":12.59},{"y":2024,"t":"VNQ","a":5.13},{"y":2024,"t":"RPV","a":5.03},{"y":2024,"t":"HLT","a":0.3},{"y":2024,"t":"META","a":0.5},{"y":2024,"t":"QQQ","a":4.17},{"y":2024,"t":"SPYM","a":3.58},{"y":2025,"t":"WMT","a":5.19},{"y":2025,"t":"PEP","a":2.71},{"y":2025,"t":"O","a":0.53},{"y":2025,"t":"LUV","a":1.8},{"y":2025,"t":"DIS","a":1.0},{"y":2025,"t":"KDP","a":0.23},{"y":2025,"t":"GAP","a":0.75},{"y":2025,"t":"T","a":2.5},{"y":2025,"t":"AAPL","a":0.25},{"y":2025,"t":"O","a":0.53},{"y":2025,"t":"SBUX","a":3.66},{"y":2025,"t":"TGT","a":11.2},{"y":2025,"t":"KR","a":1.6},{"y":2025,"t":"WFC","a":2.0},{"y":2025,"t":"WYNN","a":0.25},{"y":2025,"t":"O","a":0.54},{"y":2025,"t":"GOOGL","a":0.2},{"y":2025,"t":"DD","a":0.82},{"y":2025,"t":"IWP","a":0.3},{"y":2025,"t":"IWV","a":4.13},{"y":2025,"t":"IWX","a":1.73},{"y":2025,"t":"IJR","a":0.32},{"y":2025,"t":"BLMN","a":0.75},{"y":2025,"t":"META","a":0.53},{"y":2025,"t":"VONV","a":6.43},{"y":2025,"t":"VNQ","a":5.59},{"y":2025,"t":"AVUV","a":2.37},{"y":2025,"t":"VIOV","a":3.37},{"y":2025,"t":"AVUS","a":4.74},{"y":2025,"t":"HLT","a":0.3},{"y":2025,"t":"RPV","a":6.72},{"y":2025,"t":"VOO","a":5.44},{"y":2025,"t":"SCHD","a":8.96},{"y":2025,"t":"SPYM","a":4.13},{"y":2025,"t":"PEP","a":2.71},{"y":2025,"t":"NKE","a":1.2},{"y":2025,"t":"KO","a":7.65},{"y":2025,"t":"NVDA","a":0.04},{"y":2025,"t":"LUV","a":1.8},{"y":2025,"t":"WMT","a":5.88},{"y":2025,"t":"KDP","a":0.23},{"y":2025,"t":"O","a":0.54},{"y":2025,"t":"QQQ","a":3.58},{"y":2025,"t":"GAP","a":0.83},{"y":2025,"t":"T","a":3.05},{"y":2025,"t":"O","a":0.54},{"y":2025,"t":"AAPL","a":0.26},{"y":2025,"t":"WMT","a":5.88},{"y":2025,"t":"WYNN","a":0.25},{"y":2025,"t":"SBUX","a":3.66},{"y":2025,"t":"KR","a":1.6},{"y":2025,"t":"TGT","a":11.2},{"y":2025,"t":"WFC","a":2.0},{"y":2025,"t":"BLMN","a":0.75},{"y":2025,"t":"O","a":0.54},{"y":2025,"t":"DD","a":0.82},{"y":2025,"t":"GOOGL","a":0.21},{"y":2025,"t":"IJR","a":0.39},{"y":2025,"t":"EFV","a":5.45},{"y":2025,"t":"IWX","a":2.33},{"y":2025,"t":"IWP","a":0.4},{"y":2025,"t":"IWV","a":4.44},{"y":2025,"t":"VONV","a":6.82},{"y":2025,"t":"AVUV","a":3.05},{"y":2025,"t":"META","a":0.53},{"y":2025,"t":"AVDE","a":7.49},{"y":2025,"t":"AVUS","a":4.94},{"y":2025,"t":"HLT","a":0.3},{"y":2025,"t":"RPV","a":5.53},{"y":2025,"t":"SPYM","a":4.91},{"y":2025,"t":"PEP","a":2.85},{"y":2025,"t":"SCHD","a":9.37},{"y":2025,"t":"FNDC","a":0.78},{"y":2025,"t":"VNQ","a":5.21},{"y":2025,"t":"VIOV","a":3.63},{"y":2025,"t":"NKE","a":1.2},{"y":2025,"t":"KO","a":7.65},{"y":2025,"t":"VOO","a":5.23},{"y":2025,"t":"NVDA","a":0.04},{"y":2025,"t":"LUV","a":1.8},{"y":2025,"t":"BABA","a":1.98},{"y":2025,"t":"KDP","a":0.23},{"y":2025,"t":"DIS","a":1.0},{"y":2025,"t":"GAP","a":0.83},{"y":2025,"t":"QQQ","a":2.96},{"y":2025,"t":"T","a":3.05},{"y":2025,"t":"AAPL","a":0.26},{"y":2025,"t":"O","a":0.54},{"y":2025,"t":"WYNN","a":0.25},{"y":2025,"t":"SBUX","a":3.66},{"y":2025,"t":"WMT","a":5.88},{"y":2025,"t":"WFC","a":2.25},{"y":2025,"t":"TGT","a":11.4},{"y":2025,"t":"KR","a":1.75},{"y":2025,"t":"BLMN","a":0.75},{"y":2025,"t":"UPS","a":6.56},{"y":2025,"t":"O","a":0.54},{"y":2025,"t":"GOOGL","a":0.21},{"y":2025,"t":"IWX","a":2.34},{"y":2025,"t":"IJR","a":0.44},{"y":2025,"t":"IWP","a":0.36},{"y":2025,"t":"IWV","a":4.7},{"y":2025,"t":"LUV","a":1.8},{"y":2025,"t":"AVUV","a":3.2},{"y":2025,"t":"AVUS","a":4.48},{"y":2025,"t":"RPV","a":8.16},{"y":2025,"t":"VONV","a":6.88},{"y":2025,"t":"VIOV","a":6.31},{"y":2025,"t":"VNQ","a":5.23},{"y":2025,"t":"SCHD","a":9.37},{"y":2025,"t":"META","a":0.53},{"y":2025,"t":"SPYM","a":5.96},{"y":2025,"t":"PEP","a":2.85},{"y":2025,"t":"HLT","a":0.3},{"y":2025,"t":"NKE","a":1.2},{"y":2025,"t":"KO","a":7.65},{"y":2025,"t":"VOO","a":5.22},{"y":2025,"t":"NVDA","a":0.04},{"y":2025,"t":"KDP","a":0.23},{"y":2025,"t":"O","a":0.54},{"y":2025,"t":"GAP","a":0.83},{"y":2025,"t":"QQQ","a":3.47},{"y":2025,"t":"T","a":3.05},{"y":2025,"t":"AAPL","a":0.26},{"y":2025,"t":"O","a":0.54},{"y":2025,"t":"WFC","a":2.25},{"y":2025,"t":"TGT","a":11.4},{"y":2025,"t":"KR","a":1.75},{"y":2025,"t":"UPS","a":8.2},{"y":2025,"t":"PYPL","a":0.56},{"y":2025,"t":"SCHD","a":10.02},{"y":2025,"t":"O","a":0.54},{"y":2025,"t":"KO","a":7.65},{"y":2025,"t":"GOOGL","a":0.21},{"y":2025,"t":"FNDC","a":6.1},{"y":2025,"t":"AVUS","a":5.19},{"y":2025,"t":"AVUV","a":2.67},{"y":2025,"t":"AVDE","a":5.66},{"y":2025,"t":"IWX","a":2.39},{"y":2025,"t":"EFV","a":6.44},{"y":2025,"t":"IJR","a":0.57},{"y":2025,"t":"IWV","a":5.38},{"y":2025,"t":"IWP","a":0.48},{"y":2025,"t":"META","a":0.53},{"y":2025,"t":"VNQ","a":4.8},{"y":2025,"t":"VOO","a":5.31},{"y":2025,"t":"VONV","a":8.36},{"y":2025,"t":"VIOO","a":12.06},{"y":2025,"t":"VIOV","a":6.49},{"y":2025,"t":"NVDA","a":0.04},{"y":2025,"t":"RPV","a":5.47},{"y":2025,"t":"HLT","a":0.3},{"y":2025,"t":"SPYM","a":7.38},{"y":2025,"t":"QQQ","a":3.97},{"y":2026,"t":"NKE","a":1.23},{"y":2026,"t":"WMT","a":5.88},{"y":2026,"t":"PEP","a":2.85},{"y":2026,"t":"O","a":0.54},{"y":2026,"t":"KDP","a":0.23},{"y":2026,"t":"GAP","a":0.83},{"y":2026,"t":"T","a":3.05},{"y":2026,"t":"AAPL","a":0.26},{"y":2026,"t":"O","a":0.54},{"y":2026,"t":"WFC","a":2.25},{"y":2026,"t":"TGT","a":11.4},{"y":2026,"t":"KR","a":1.75},{"y":2026,"t":"UPS","a":8.2},{"y":2026,"t":"AVUS","a":3.91},{"y":2026,"t":"AVUV","a":1.96},{"y":2026,"t":"AVDE","a":0.58},{"y":2026,"t":"O","a":0.54},{"y":2026,"t":"GOOGL","a":0.21},{"y":2026,"t":"SPYM","a":6.41},{"y":2026,"t":"IWX","a":2.19},{"y":2026,"t":"IJR","a":0.19},{"y":2026,"t":"IWV","a":3.76},{"y":2026,"t":"IWP","a":0.16},{"y":2026,"t":"PYPL","a":0.56},{"y":2026,"t":"VNQ","a":5.67},{"y":2026,"t":"VONV","a":7.0},{"y":2026,"t":"VIOV","a":5.01},{"y":2026,"t":"META","a":0.53},{"y":2026,"t":"RPV","a":6.72},{"y":2026,"t":"QQQ","a":3.66},{"y":2026,"t":"SCHD","a":9.25},{"y":2026,"t":"VOO","a":5.62},{"y":2026,"t":"PEP","a":2.85},{"y":2026,"t":"HLT","a":0.3},{"y":2026,"t":"NVDA","a":0.04},{"y":2026,"t":"NKE","a":1.23},{"y":2026,"t":"KO","a":7.95},{"y":2026,"t":"WMT","a":6.19},{"y":2026,"t":"NVO","a":8.73},{"y":2026,"t":"KDP","a":0.23},{"y":2026,"t":"JD.","a":17.64},{"y":2026,"t":"GAP","a":0.88},{"y":2026,"t":"T","a":3.05},{"y":2026,"t":"AAPL","a":0.27},{"y":2026,"t":"O","a":0.54},{"y":2026,"t":"WMT","a":6.19},{"y":2026,"t":"WFC","a":2.25},{"y":2026,"t":"TGT","a":11.4},{"y":2026,"t":"KR","a":1.75},{"y":2026,"t":"UPS","a":8.2},{"y":2026,"t":"AVUV","a":9.3},{"y":2026,"t":"AVDE","a":6.99},{"y":2026,"t":"AVUS","a":10.75},{"y":2026,"t":"GOOGL","a":0.66},{"y":2026,"t":"SPYM","a":7.89},{"y":2026,"t":"IWX","a":2.28},{"y":2026,"t":"EFV","a":8.18},{"y":2026,"t":"IJR","a":0.43},{"y":2026,"t":"IWV","a":4.8},{"y":2026,"t":"IWP","a":0.49},{"y":2026,"t":"VONV","a":6.97},{"y":2026,"t":"META","a":1.05},{"y":2026,"t":"PYPL","a":0.56},{"y":2026,"t":"VNQ","a":5.13},{"y":2026,"t":"VIOV","a":5.68},{"y":2026,"t":"NVDA","a":2.5},{"y":2026,"t":"RPV","a":6.79},{"y":2026,"t":"SCHD","a":9.09},{"y":2026,"t":"FNDC","a":1.11},{"y":2026,"t":"VOO","a":5.89},{"y":2026,"t":"PEP","a":2.96},{"y":2026,"t":"HLT","a":0.3},{"y":2026,"t":"T","a":3.05},{"y":2026,"t":"AAPL","a":0.27},{"y":2026,"t":"NVO","a":4.08},{"y":2026,"t":"WFC","a":2.5},{"y":2026,"t":"TGT","a":11.6},{"y":2026,"t":"KR","a":1.95},{"y":2026,"t":"WMT","a":6.19},{"y":2026,"t":"AVUS","a":13.54},{"y":2026,"t":"AVUV","a":16.98},{"y":2026,"t":"AVDE","a":1.95},{"y":2026,"t":"GOOGL","a":0.66},{"y":2026,"t":"SPYM","a":7.89},{"y":2026,"t":"IWX","a":2.38},{"y":2026,"t":"IJR","a":0.51},{"y":2026,"t":"IWV","a":4.98},{"y":2026,"t":"IWP","a":0.46},{"y":2026,"t":"VNQ","a":4.83},{"y":2026,"t":"VONV","a":7.18},{"y":2026,"t":"VIOV","a":5.35},{"y":2026,"t":"RPV","a":6.28},{"y":2026,"t":"SCHD","a":9.59},{"y":2026,"t":"META","a":1.05},{"y":2026,"t":"VOO","a":5.47},{"y":2026,"t":"HLT","a":0.3},{"y":2026,"t":"NVDA","a":2.5},{"y":2026,"t":"NKE","a":1.23},{"y":2026,"t":"KO","a":7.95},{"y":2026,"t":"QQQ","a":3.76},{"y":2026,"t":"T","a":3.05},{"y":2026,"t":"AAPL","a":0.27},{"y":2026,"t":"WFC","a":2.5},{"y":2026,"t":"TGT","a":11.6},{"y":2026,"t":"KR","a":1.95},{"y":2026,"t":"UPS","a":8.2},{"y":2026,"t":"SCHD","a":10.07},{"y":2026,"t":"GOOGL","a":0.66},{"y":2026,"t":"FNDC","a":4.72},{"y":2026,"t":"SPYM","a":10.43},{"y":2026,"t":"KO","a":7.95},{"y":2026,"t":"IWX","a":3.06},{"y":2026,"t":"EFV","a":1.66},{"y":2026,"t":"EFV","a":3.59},{"y":2026,"t":"IJR","a":0.77},{"y":2026,"t":"IWV","a":6.84},{"y":2026,"t":"IWP","a":0.5},{"y":2026,"t":"AVUS","a":29.99},{"y":2026,"t":"AVUV","a":25.67},{"y":2026,"t":"AVDE","a":3.2},{"y":2026,"t":"META","a":1.05},{"y":2026,"t":"VOO","a":6.13},{"y":2026,"t":"VONV","a":7.6},{"y":2026,"t":"VIOO","a":14.38},{"y":2026,"t":"VIOV","a":7.56},{"y":2026,"t":"NVDA","a":3.25}];
+    const BUILT_IN_HISTORY = [{"d":"2026-01-02","v":40500.0,"sp":6858.47,"nq":23235.63,"dj":48382.39},{"d":"2026-02-06","v":42200.0,"sp":6932.3,"nq":23031.21,"dj":50115.67},{"d":"2026-04-24","v":43800.0,"sp":7165.08,"nq":24836.6,"dj":49230.71},{"d":"2026-05-05","v":51400.0,"sp":7259.22,"nq":25326.13,"dj":49298.25},{"d":"2026-06-30","v":52300.0,"sp":7499.36,"nq":26213.72,"dj":52319.2},{"d":"2026-07-31","v":53600.0,"sp":7489.72,"nq":25373.85,"dj":52485.03},{"d":"2026-08-31","v":54800.0,"sp":7686.14,"nq":26370.89,"dj":53185.9},{"d":"2026-09-03","v":56585.57,"sp":7747.71,"nq":26584.06,"dj":53686.11},{"d":"2026-10-09","v":57124.85,"sp":7811.54,"nq":27366.17,"dj":51654.95},{"d":"2026-10-20","v":57497.08,"sp":7712.57,"nq":26424.82,"dj":52495.88},{"d":"2026-12-29","v":55735.89,"sp":7393.4,"nq":24936.33,"dj":50455.94}];
+    const ACCOUNT_ORDER = ["Ally", "Schwab-1", "Schwab-P", "Schwab-A", "Schwab-B"];
+    const STORAGE_KEYS = {
+      historyUrl: "iap_v5_history_url",
+      holdingsUrl: "iap_v5_holdings_url",
+      holdings: "iap_v5_holdings",
+      dividends: "iap_v5_dividends",
+      history: "iap_v5_history"
+    };
+    const DEFAULT_URLS = {
+      historyUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=522096127&single=true&output=csv",
+      holdingsUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=1706272743&single=true&output=csv"
+    };
+
+    let state = {
+      account: "Combined",
+      showSP: true,
+      showNQ: true,
+      showDJ: true,
+      holdings: BUILT_IN_HOLDINGS.slice(),
+      dividends: BUILT_IN_DIVIDENDS.map(d => ({ year: d.y, account: "Ally", ticker: d.t || "UNSPECIFIED", amount: d.a })),
+      history: BUILT_IN_HISTORY.slice()
+    };
+
+    let charts = {};
+
+    function fmtUSD(val, signed = false) {
+      if (val === null || val === undefined || Number.isNaN(val)) return "$0.00";
+      const absStr = Math.abs(val).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (val < 0) return `-$${absStr}`;
+      return signed && val > 0 ? `+$${absStr}` : `$${absStr}`;
+    }
+
+    function fmtPct(val, signed = false) {
+      if (val === null || val === undefined || Number.isNaN(val)) return "0.00%";
+      const num = Number(val);
+      const str = Math.abs(num).toFixed(2) + "%";
+      if (num < 0) return `-${str}`;
+      return signed && num > 0 ? `+${str}` : str;
+    }
+
+    function fmtNum(val) {
+      if (!val && val !== 0) return "—";
+      return Number(val).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/?
+/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const splitRow = (line) => {
+        const res = []; let cur = ""; let inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') inQ = !inQ;
+          else if (ch === "," && !inQ) { res.push(cur.trim()); cur = ""; }
+          else cur += ch;
+        }
+        res.push(cur.trim());
+        return res;
+      };
+      const headers = splitRow(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
+      return lines.slice(1).map(line => {
+        const vals = splitRow(line); const obj = {};
+        headers.forEach((h, i) => { obj[h] = vals[i] ?? ""; });
+        return obj;
+      });
+    }
+
+    function getSeriesForAccount(acct) {
+      const scale = acct === "Combined"
+        ? 1
+        : (() => {
+            const latest = state.history[state.history.length - 1]?.v || 1;
+            const acctRows = state.holdings.filter(h => h.account === acct);
+            const acctVal = acctRows.reduce((s, r) => s + r.shares * r.price, 0);
+            const combVal = state.holdings.reduce((s, r) => s + r.shares * r.price, 0) || latest;
+            return combVal > 0 ? acctVal / combVal : 1;
+          })();
+      return state.history.map(r => ({
+        d: r.d,
+        v: Number((r.v * scale).toFixed(2)),
+        sp: r.sp,
+        nq: r.nq,
+        dj: r.dj
+      }));
+    }
+
+    function calcPeriodDelta(series, getter, daysBack) {
+      if (!series || series.length < 2) return { pct: 0, diff: 0 };
+      const lastIdx = series.length - 1;
+      const latestVal = getter(series[lastIdx]);
+      if (!latestVal) return { pct: 0, diff: 0 };
+
+      let baseIdx = lastIdx - 1;
+      if (daysBack > 1) {
+        const targetMs = new Date(series[lastIdx].d + "T00:00:00").getTime() - daysBack * 86400000;
+        let found = 0;
+        for (let i = lastIdx - 1; i >= 0; i--) {
+          const t = new Date(series[i].d + "T00:00:00").getTime();
+          if (t <= targetMs) { found = i; break; }
+        }
+        baseIdx = found;
+      }
+      const baseVal = getter(series[baseIdx]);
+      if (!baseVal) return { pct: 0, diff: 0 };
+      const diff = latestVal - baseVal;
+      const pct = (diff / baseVal) * 100;
+      return { pct, diff };
+    }
+
+    function getDividendMapByTicker(acct) {
+      const map = {};
+      state.dividends.forEach(d => {
+        if (acct !== "Combined" && d.account !== acct) return;
+        const key = (d.ticker || "UNSPECIFIED").toUpperCase();
+        if (!map[key]) map[key] = { ticker: key, count: 0, total: 0 };
+        map[key].count += 1;
+        map[key].total = Number((map[key].total + Number(d.amount)).toFixed(2));
+      });
+      return map;
+    }
+
+    function buildHoldingsCSV() {
+      const header = "Account,Ticker,Shares,CostBasis,Price,DayChangePct";
+      const lines = state.holdings.map(h =>
+        `${h.account},${h.ticker},${h.shares},${Number(h.costBasis).toFixed(2)},${Number(h.price).toFixed(2)},${Number(h.dayChangePct).toFixed(2)}`
+      );
+      return [header, ...lines].join("
+");
+    }
+
+    function buildDividendsCSV() {
+      const header = "Year,Account,Ticker,Amount";
+      const lines = state.dividends.map(d => `${d.year},${d.account},${d.ticker},${Number(d.amount).toFixed(2)}`);
+      return [header, ...lines].join("
+");
+    }
+
+    function downloadTextFile(filename, text) {
+      const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      const series = getSeriesForAccount(state.account);
+      const latest = series[series.length - 1] || { d: "—", v: 0, sp: 0, nq: 0, dj: 0 };
+
+      const d1 = calcPeriodDelta(series, r => r.v, 1);
+      const d7 = calcPeriodDelta(series, r => r.v, 7);
+      const d30 = calcPeriodDelta(series, r => r.v, 30);
+
+      document.getElementById("kpiAcctBadge").textContent = state.account;
+      document.getElementById("kpiValue").textContent = fmtUSD(latest.v);
+      document.getElementById("kpiLatestDate").textContent = `Latest date: ${latest.d}`;
+
+      const setDeltaCard = (pctId, subId, obj, isCurrency) => {
+        const el = document.getElementById(pctId);
+        el.textContent = fmtPct(obj.pct, true);
+        el.style.color = obj.pct >= 0 ? "#10b981" : "#f43f5e";
+        document.getElementById(subId).textContent = isCurrency ? fmtUSD(obj.diff, true) : `${obj.diff >= 0 ? "+" : ""}${obj.diff.toFixed(2)} pts`;
+      };
+      setDeltaCard("kpiDayPct", "kpiDayDollar", d1, true);
+      setDeltaCard("kpiWeekPct", "kpiWeekDollar", d7, true);
+      setDeltaCard("kpiMonthPct", "kpiMonthDollar", d30, true);
+
+      document.getElementById("dailyChartTitle").textContent = `${state.account}: Daily Balances vs. S&P 500, NASDAQ & Dow (Base = 100)`;
+      document.getElementById("liveHoldingsCsvOutput").value = buildHoldingsCSV();
+      document.getElementById("liveDivCsvOutput").value = buildDividendsCSV();
+
+      renderDailyChart(series);
+      renderPeriodCompareTable(series, latest);
+      renderHoldingsTable();
+      renderDividendsSection();
+    }
+
+    function renderDailyChart(series) {
+      const ctx = document.getElementById("dailyBalanceChart").getContext("2d");
+      if (charts.daily) charts.daily.destroy();
+
+      const labels = series.map(r => r.d);
+      const baseV = series[0]?.v || 1;
+      const baseSP = series.find(r => r.sp > 0)?.sp || 1;
+      const baseNQ = series.find(r => r.nq > 0)?.nq || 1;
+      const baseDJ = series.find(r => r.dj > 0)?.dj || 1;
+
+      const datasets = [
+        {
+          label: `${state.account} Balance (Base=100)`,
+          data: series.map(r => Number(((r.v / baseV) * 100).toFixed(2))),
+          borderColor: "#10b981",
+          backgroundColor: "rgba(16,185,129,0.12)",
+          fill: true,
+          borderWidth: 2.5,
+          pointRadius: 3
+        }
+      ];
+      if (state.showSP) {
+        datasets.push({
+          label: "S&P 500 (Base=100)",
+          data: series.map(r => r.sp ? Number(((r.sp / baseSP) * 100).toFixed(2)) : null),
+          borderColor: "#f59e0b",
+          borderDash: [5, 4],
+          borderWidth: 2,
+          pointRadius: 2
+        });
+      }
+      if (state.showNQ) {
+        datasets.push({
+          label: "NASDAQ (Base=100)",
+          data: series.map(r => r.nq ? Number(((r.nq / baseNQ) * 100).toFixed(2)) : null),
+          borderColor: "#d946ef",
+          borderDash: [3, 3],
+          borderWidth: 2,
+          pointRadius: 2
+        });
+      }
+      if (state.showDJ) {
+        datasets.push({
+          label: "Dow (Base=100)",
+          data: series.map(r => r.dj ? Number(((r.dj / baseDJ) * 100).toFixed(2)) : null),
+          borderColor: "#f43f5e",
+          borderDash: [8, 4],
+          borderWidth: 2,
+          pointRadius: 2
+        });
+      }
+
+      charts.daily = new Chart(ctx, {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#cbd5e1" } },
+            tooltip: {
+              callbacks: {
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex ?? 0;
+                  const row = series[idx];
+                  return row ? [`Balance: ${fmtUSD(row.v)}`, `S&P: ${fmtNum(row.sp)} | NQ: ${fmtNum(row.nq)} | DJ: ${fmtNum(row.dj)}`] : [];
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.45)" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.65)" } }
+          }
+        }
+      });
+    }
+
+    function renderPeriodCompareTable(series, latest) {
+      const rows = [
+        { name: `${state.account} Balance`, latestStr: fmtUSD(latest.v), getter: r => r.v },
+        { name: "S&P 500", latestStr: fmtNum(latest.sp), getter: r => r.sp },
+        { name: "NASDAQ", latestStr: fmtNum(latest.nq), getter: r => r.nq },
+        { name: "Dow", latestStr: fmtNum(latest.dj), getter: r => r.dj }
+      ];
+      document.getElementById("periodCompareBody").innerHTML = rows.map(item => {
+        const p1 = calcPeriodDelta(series, item.getter, 1).pct;
+        const p7 = calcPeriodDelta(series, item.getter, 7).pct;
+        const p30 = calcPeriodDelta(series, item.getter, 30).pct;
+        const col = v => v >= 0 ? "#10b981" : "#f43f5e";
+        return `
+          <tr>
+            <td><strong>${item.name}</strong></td>
+            <td class="num">${item.latestStr}</td>
+            <td class="num" style="color:${col(p1)}; font-weight:700;">${fmtPct(p1, true)}</td>
+            <td class="num" style="color:${col(p7)}; font-weight:700;">${fmtPct(p7, true)}</td>
+            <td class="num" style="color:${col(p30)}; font-weight:700;">${fmtPct(p30, true)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderHoldingsTable() {
+      const rows = state.account === "Combined" ? state.holdings : state.holdings.filter(h => h.account === state.account);
+      const divMap = getDividendMapByTicker(state.account);
+      const enriched = rows.map(h => {
+        const mktVal = h.shares * h.price;
+        const costTot = h.shares * h.costBasis;
+        const gain = mktVal - costTot;
+        const divsRecd = divMap[h.ticker.toUpperCase()] ? divMap[h.ticker.toUpperCase()].total : 0;
+        return { ...h, mktVal, costTot, gain, divsRecd };
+      }).sort((a, b) => b.mktVal - a.mktVal);
+
+      document.getElementById("holdingsTableBody").innerHTML = enriched.map(p => `
+        <tr>
+          <td>${p.account}</td><td><strong>${p.ticker}</strong></td><td class="num">${p.shares}</td>
+          <td class="num">${fmtUSD(p.costBasis)}</td><td class="num">${fmtUSD(p.price)}</td>
+          <td class="num">${fmtUSD(p.mktVal)}</td>
+          <td class="num" style="color:#10b981;">${fmtUSD(p.divsRecd)}</td>
+          <td class="num" style="color:${p.gain >= 0 ? '#10b981' : '#f43f5e'};">${fmtUSD(p.gain, true)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderDividendsSection() {
+      const filtered = state.dividends.filter(d => state.account === "Combined" || d.account === state.account);
+      const byYr = {};
+      filtered.forEach(d => { byYr[d.year] = Number(((byYr[d.year] || 0) + Number(d.amount)).toFixed(2)); });
+      const yrs = Object.keys(byYr).sort();
+
+      const ctx = document.getElementById("divYearChart").getContext("2d");
+      if (charts.divYr) charts.divYr.destroy();
+      charts.divYr = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: yrs,
+          datasets: [{ label: "Dividends Received ($)", data: yrs.map(y => byYr[y]), backgroundColor: "#10b981", borderRadius: 5 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+            y: { ticks: { color: "#94a3b8", callback: v => "$" + Number(v).toLocaleString() }, grid: { color: "rgba(30,41,59,0.65)" } }
+          }
+        }
+      });
+
+      const divMap = getDividendMapByTicker(state.account);
+      const tickerList = Object.values(divMap).sort((a, b) => b.total - a.total);
+      document.getElementById("divByTickerBody").innerHTML = tickerList.map(item => `
+        <tr>
+          <td><strong>${item.ticker}</strong></td>
+          <td class="num">${item.count}</td>
+          <td class="num" style="color:#10b981;"><strong>${fmtUSD(item.total)}</strong></td>
+        </tr>
+      `).join("");
+
+      const reversed = filtered.slice().reverse().slice(0, 100);
+      document.getElementById("divLogTitle").textContent = `Dividend Payout Log (${filtered.length} total entries in ${state.account})`;
+      document.getElementById("divLogBody").innerHTML = reversed.map(d => {
+        const realIdx = state.dividends.indexOf(d);
+        return `
+          <tr>
+            <td>${d.year}</td>
+            <td>${d.account}</td>
+            <td><strong>${d.ticker}</strong></td>
+            <td class="num" style="color:#10b981;">${fmtUSD(d.amount, true)}</td>
+            <td class="num"><button class="btn btn-danger" style="padding:2px 8px; font-size:0.74rem;" onclick="deleteDividend(${realIdx})">Delete</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function addCashForAccount(acct, amt) {
+      let cashRow = state.holdings.find(r => r.account === acct && r.ticker === "CASH");
+      if (!cashRow) {
+        cashRow = { account: acct, ticker: "CASH", shares: 1, costBasis: 0, price: 0, dayChangePct: 0 };
+        state.holdings.push(cashRow);
+      }
+      const nextCash = Number((cashRow.price + amt).toFixed(2));
+      cashRow.price = nextCash;
+      cashRow.costBasis = nextCash;
+    }
+
+    function deleteDividend(idx) {
+      if (idx < 0 || idx >= state.dividends.length) return;
+      state.dividends.splice(idx, 1);
+      localStorage.setItem(STORAGE_KEYS.dividends, JSON.stringify(state.dividends));
+      renderAll();
+    }
+
+    function setAccountFilter(acct) {
+      state.account = acct;
+      document.querySelectorAll("#accountFilterGroup .pill").forEach(btn => btn.classList.toggle("active", btn.dataset.acct === acct));
+      renderAll();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll("#accountFilterGroup .pill").forEach(btn => btn.addEventListener("click", () => setAccountFilter(btn.dataset.acct)));
+    document.getElementById("toggleSP").addEventListener("click", function () { state.showSP = !state.showSP; this.classList.toggle("active-sp", state.showSP); renderAll(); });
+    document.getElementById("toggleNQ").addEventListener("click", function () { state.showNQ = !state.showNQ; this.classList.toggle("active-nq", state.showNQ); renderAll(); });
+    document.getElementById("toggleDJ").addEventListener("click", function () { state.showDJ = !state.showDJ; this.classList.toggle("active-dj", state.showDJ); renderAll(); });
+
+    document.getElementById("downloadHoldingsCsvBtn").addEventListener("click", () => downloadTextFile("Holdings_Updated.csv", buildHoldingsCSV()));
+    document.getElementById("downloadDivsCsvBtn").addEventListener("click", () => downloadTextFile("Dividends_Received_Log.csv", buildDividendsCSV()));
+    document.getElementById("copyHoldingsCsvBtn").addEventListener("click", () => navigator.clipboard?.writeText(buildHoldingsCSV()));
+    document.getElementById("copyDivCsvBtn").addEventListener("click", () => navigator.clipboard?.writeText(buildDividendsCSV()));
+
+    document.getElementById("divForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entry = {
+        year: parseInt(document.getElementById("divYear").value, 10) || 2026,
+        account: document.getElementById("divAccount").value,
+        ticker: document.getElementById("divTicker").value.trim().toUpperCase() || "UNSPECIFIED",
+        amount: parseFloat(document.getElementById("divAmount").value)
+      };
+      if (Number.isNaN(entry.amount) || entry.amount <= 0) return;
+      state.dividends.push(entry);
+      if (document.getElementById("divAddToCash").checked) {
+        addCashForAccount(entry.account, entry.amount);
+        localStorage.setItem(STORAGE_KEYS.holdings, JSON.stringify(state.holdings));
+      }
+      localStorage.setItem(STORAGE_KEYS.dividends, JSON.stringify(state.dividends));
+      document.getElementById("statusText").textContent = `Logged ${fmtUSD(entry.amount)} dividend for ${entry.ticker} (${entry.account}).`;
+      document.getElementById("divTicker").value = "";
+      document.getElementById("divAmount").value = "";
+      renderAll();
+    });
+
+    document.getElementById("tradeForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const acct = document.getElementById("trAccount").value;
+      const side = document.getElementById("trSide").value;
+      const tkr = document.getElementById("trTicker").value.trim().toUpperCase();
+      const sh = parseFloat(document.getElementById("trShares").value);
+      const pr = parseFloat(document.getElementById("trPrice").value);
+      if (!tkr || sh <= 0 || pr <= 0) return;
+
+      const gross = sh * pr;
+      addCashForAccount(acct, side === "BUY" ? -gross : gross);
+      let pos = state.holdings.find(r => r.account === acct && r.ticker === tkr && r.ticker !== "CASH");
+      if (side === "BUY") {
+        if (pos) {
+          const prevCost = pos.shares * pos.costBasis;
+          const nextSh = Number((pos.shares + sh).toFixed(6));
+          pos.costBasis = nextSh > 0 ? Number(((prevCost + gross) / nextSh).toFixed(4)) : 0;
+          pos.shares = nextSh;
+          pos.price = pr;
+        } else {
+          state.holdings.push({ account: acct, ticker: tkr, shares: sh, costBasis: pr, price: pr, dayChangePct: 0 });
+        }
+      } else if (pos) {
+        const rem = Number((pos.shares - sh).toFixed(6));
+        if (rem <= 0) state.holdings = state.holdings.filter(r => r !== pos);
+        else { pos.shares = rem; pos.price = pr; }
+      }
+      localStorage.setItem(STORAGE_KEYS.holdings, JSON.stringify(state.holdings));
+      document.getElementById("statusText").textContent = `Applied ${side} ${sh} ${tkr} in ${acct} and updated CASH.`;
+      document.getElementById("trTicker").value = "";
+      document.getElementById("trShares").value = "";
+      document.getElementById("trPrice").value = "";
+      renderAll();
+    });
+
+    const modal = document.getElementById("sheetsModal");
+    document.getElementById("openSheetsModalBtn").addEventListener("click", () => {
+      document.getElementById("csvHistoryUrl").value = localStorage.getItem(STORAGE_KEYS.historyUrl) || DEFAULT_URLS.historyUrl;
+      document.getElementById("csvHoldingsUrl").value = localStorage.getItem(STORAGE_KEYS.holdingsUrl) || DEFAULT_URLS.holdingsUrl;
+      modal.classList.add("open");
+    });
+    document.getElementById("closeSheetsModalBtn").addEventListener("click", () => modal.classList.remove("open"));
+
+    async function syncSheets(histUrl, holdUrl) {
+      if (histUrl) {
+        const res = await fetch(`${histUrl}${histUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`);
+        if (res.ok) {
+          const rows = parseCSV(await res.text());
+          const byDate = {};
+          rows.forEach(r => {
+            const dt = (r.date || "").slice(0, 10);
+            if (!dt) return;
+            const val = parseFloat((r.value || r.balance || "0").replace(/[$,]/g, "")) || 0;
+            const sp = parseFloat((r.sp500 || r.sp || "0").replace(/[$,]/g, "")) || 0;
+            const nq = parseFloat((r.nasdaq || r.nq || "0").replace(/[$,]/g, "")) || 0;
+            const dj = parseFloat((r.dow || r.dj || r.dji || "0").replace(/[$,]/g, "")) || 0;
+            if (!byDate[dt]) byDate[dt] = { d: dt, v: 0, sp: 0, nq: 0, dj: 0 };
+            byDate[dt].v = Number((byDate[dt].v + val).toFixed(2));
+            if (sp) byDate[dt].sp = sp;
+            if (nq) byDate[dt].nq = nq;
+            if (dj) byDate[dt].dj = dj;
+          });
+          const merged = Object.values(byDate).sort((a, b) => a.d.localeCompare(b.d));
+          if (merged.length) {
+            state.history = merged;
+            localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(merged));
+          }
+        }
+      }
+      if (holdUrl) {
+        const resH = await fetch(`${holdUrl}${holdUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`);
+        if (resH.ok) {
+          const rowsH = parseCSV(await resH.text());
+          const parsedH = rowsH.map(r => ({
+            account: (r.account || "").trim(),
+            ticker: (r.ticker || r.symbol || "").trim().toUpperCase(),
+            shares: parseFloat((r.shares || "0").replace(/[$,]/g, "")) || 0,
+            costBasis: parseFloat((r.costbasis || "0").replace(/[$,]/g, "")) || 0,
+            price: parseFloat((r.price || "0").replace(/[$,]/g, "")) || 0,
+            dayChangePct: parseFloat((r.daychangepct || "0").replace(/[%]/g, "")) || 0
+          })).filter(x => x.account && x.ticker && x.shares > 0);
+          if (parsedH.length) {
+            state.holdings = parsedH;
+            localStorage.setItem(STORAGE_KEYS.holdings, JSON.stringify(parsedH));
+          }
+        }
+      }
+      renderAll();
+    }
+
+    document.getElementById("saveSyncSheetsBtn").addEventListener("click", async () => {
+      const histUrl = document.getElementById("csvHistoryUrl").value.trim();
+      const holdUrl = document.getElementById("csvHoldingsUrl").value.trim();
+      localStorage.setItem(STORAGE_KEYS.historyUrl, histUrl);
+      localStorage.setItem(STORAGE_KEYS.holdingsUrl, holdUrl);
+      modal.classList.remove("open");
+      await syncSheets(histUrl, holdUrl).catch(() => {});
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+      state.holdings = BUILT_IN_HOLDINGS.slice();
+      state.dividends = BUILT_IN_DIVIDENDS.map(d => ({ year: d.y, account: "Ally", ticker: d.t || "UNSPECIFIED", amount: d.a }));
+      state.history = BUILT_IN_HISTORY.slice();
+      document.getElementById("statusText").textContent = "Reset to built-in dividends.csv tickers, daily history, and holdings.";
+      renderAll();
+    });
+
+    (function init() {
+      const sH = localStorage.getItem(STORAGE_KEYS.holdings);
+      const sD = localStorage.getItem(STORAGE_KEYS.dividends);
+      const sHist = localStorage.getItem(STORAGE_KEYS.history);
+      if (sH) { const arr = JSON.parse(sH); if (Array.isArray(arr) && arr.length) state.holdings = arr; }
+      if (sD) { const dArr = JSON.parse(sD); if (Array.isArray(dArr) && dArr.length) state.dividends = dArr; }
+      if (sHist) { const hArr = JSON.parse(sHist); if (Array.isArray(hArr) && hArr.length) state.history = hArr; }
+      renderAll();
+      const histUrl = localStorage.getItem(STORAGE_KEYS.historyUrl) || DEFAULT_URLS.historyUrl;
+      const holdUrl = localStorage.getItem(STORAGE_KEYS.holdingsUrl) || DEFAULT_URLS.holdingsUrl;
+      syncSheets(histUrl, holdUrl).catch(() => {});
+    })();
+  </script>
+</body>
+</html>
