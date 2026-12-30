@@ -60,14 +60,6 @@
     .pill { background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
     .pill:hover { color: var(--text-main); border-color: var(--border-strong); }
     .pill.active { background: var(--emerald); color: #04130d; border-color: var(--emerald); }
-    .idx-toggle { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-    .idx-toggle .dot { width: 8px; height: 8px; border-radius: 50%; opacity: 0.45; background: var(--text-muted); }
-    .idx-toggle.active-sp { color: #fde68a; border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); }
-    .idx-toggle.active-sp .dot { opacity: 1; background: #f59e0b; }
-    .idx-toggle.active-nq { color: #f5d0fe; border-color: rgba(217, 70, 239, 0.55); background: rgba(217, 70, 239, 0.12); }
-    .idx-toggle.active-nq .dot { opacity: 1; background: #d946ef; }
-    .idx-toggle.active-dj { color: #fecdd3; border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.12); }
-    .idx-toggle.active-dj .dot { opacity: 1; background: #f43f5e; }
     .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
     .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
     .card-title { font-size: 1rem; font-weight: 700; color: var(--text-main); }
@@ -79,8 +71,6 @@
     th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); }
     th { color: var(--text-muted); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    tr.clickable-row { cursor: pointer; }
-    tr.clickable-row:hover { background: rgba(255,255,255,0.03); }
     .tab-panel { display: none; } .tab-panel.active { display: block; }
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(2, 6, 15, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.open { display: flex; }
@@ -111,7 +101,7 @@
         <div class="brand-icon">↗</div>
         <div>
           <h1>Investment Analytics Portal</h1>
-          <div class="brand-meta">5 Accounts (Ally, Schwab-1, Schwab-P, Schwab-A, Schwab-B) • Daily Balances, Benchmarks &amp; Dividends</div>
+          <div class="brand-meta">5 Accounts (Ally, Schwab-1, Schwab-P, Schwab-A, Schwab-B) • Daily Balances, Cash &amp; Dividends</div>
         </div>
       </div>
       <div class="actions">
@@ -142,11 +132,14 @@
         <button class="pill" data-acct="Schwab-A">Schwab-A</button>
         <button class="pill" data-acct="Schwab-B">Schwab-B</button>
       </div>
-      <div class="pill-group" id="indexToggleGroup">
-        <span style="font-size:0.75rem; color:var(--text-dim); font-weight:700; margin-right:2px;">INDEX OVERLAY (BASE=100):</span>
-        <button class="idx-toggle active-sp" id="toggleSP" data-idx="SP"><span class="dot"></span>S&amp;P 500</button>
-        <button class="idx-toggle active-nq" id="toggleNQ" data-idx="NQ"><span class="dot"></span>NASDAQ</button>
-        <button class="idx-toggle active-dj" id="toggleDJ" data-idx="DJ"><span class="dot"></span>Dow</button>
+      <div class="pill-group" id="rangeFilterGroup">
+        <span style="font-size:0.75rem; color:var(--text-dim); font-weight:700; margin-right:2px;">RANGE:</span>
+        <button class="pill" data-range="1W">1W</button>
+        <button class="pill" data-range="1M">1M</button>
+        <button class="pill" data-range="3M">3M</button>
+        <button class="pill" data-range="YTD">YTD</button>
+        <button class="pill" data-range="1Y">1Y</button>
+        <button class="pill active" data-range="ALL">ALL</button>
       </div>
     </div>
 
@@ -154,7 +147,7 @@
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">Latest Balance</span><span class="badge" id="kpiAcctBadge">Combined</span></div>
         <div class="kpi-value val-white" id="kpiValue">$0.00</div>
-        <div class="kpi-sub" id="kpiLatestDate">As of latest snapshot</div>
+        <div class="kpi-sub" id="kpiCashSub">Cash: $0.00 • Latest date: —</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">vs. Prev Snapshot</span></div>
@@ -177,8 +170,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title" id="dailyChartTitle">Daily Balance Trajectory &amp; Benchmark Comparison</div>
-            <div class="card-subtitle">Tracks daily balance snapshots alongside normalized (Base = 100) S&amp;P 500, NASDAQ, and Dow series.</div>
+            <div class="card-title" id="dailyChartTitle">Daily Balance Trajectory ($)</div>
+            <div class="card-subtitle" id="dailyChartSubtitle">Actual daily dollar balance across your selected timeframe.</div>
           </div>
         </div>
         <div class="chart-wrap"><canvas id="dailyBalanceChart"></canvas></div>
@@ -354,11 +347,11 @@
     const BUILT_IN_HISTORY = [{"d":"2026-01-02","v":40500.0,"sp":6858.47,"nq":23235.63,"dj":48382.39},{"d":"2026-02-06","v":42200.0,"sp":6932.3,"nq":23031.21,"dj":50115.67},{"d":"2026-04-24","v":43800.0,"sp":7165.08,"nq":24836.6,"dj":49230.71},{"d":"2026-05-05","v":51400.0,"sp":7259.22,"nq":25326.13,"dj":49298.25},{"d":"2026-06-30","v":52300.0,"sp":7499.36,"nq":26213.72,"dj":52319.2},{"d":"2026-07-31","v":53600.0,"sp":7489.72,"nq":25373.85,"dj":52485.03},{"d":"2026-08-31","v":54800.0,"sp":7686.14,"nq":26370.89,"dj":53185.9},{"d":"2026-09-03","v":56585.57,"sp":7747.71,"nq":26584.06,"dj":53686.11},{"d":"2026-10-09","v":57124.85,"sp":7811.54,"nq":27366.17,"dj":51654.95},{"d":"2026-10-20","v":57497.08,"sp":7712.57,"nq":26424.82,"dj":52495.88},{"d":"2026-12-29","v":55735.89,"sp":7393.4,"nq":24936.33,"dj":50455.94}];
     const ACCOUNT_ORDER = ["Ally", "Schwab-1", "Schwab-P", "Schwab-A", "Schwab-B"];
     const STORAGE_KEYS = {
-      historyUrl: "iap_v5_history_url",
-      holdingsUrl: "iap_v5_holdings_url",
-      holdings: "iap_v5_holdings",
-      dividends: "iap_v5_dividends",
-      history: "iap_v5_history"
+      historyUrl: "iap_v6_history_url",
+      holdingsUrl: "iap_v6_holdings_url",
+      holdings: "iap_v6_holdings",
+      dividends: "iap_v6_dividends",
+      historyByAccount: "iap_v6_history_by_acct"
     };
     const DEFAULT_URLS = {
       historyUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=522096127&single=true&output=csv",
@@ -367,12 +360,10 @@
 
     let state = {
       account: "Combined",
-      showSP: true,
-      showNQ: true,
-      showDJ: true,
+      range: "ALL",
       holdings: BUILT_IN_HOLDINGS.slice(),
       dividends: BUILT_IN_DIVIDENDS.map(d => ({ year: d.y, account: "Ally", ticker: d.t || "UNSPECIFIED", amount: d.a })),
-      history: BUILT_IN_HISTORY.slice()
+      historyByAccount: { Combined: BUILT_IN_HISTORY.slice() }
     };
 
     let charts = {};
@@ -419,23 +410,37 @@
       });
     }
 
+    function getCashBalance(acct) {
+      return state.holdings
+        .filter(h => (acct === "Combined" || h.account === acct) && h.ticker === "CASH")
+        .reduce((s, r) => s + (r.shares * r.price), 0);
+    }
+
     function getSeriesForAccount(acct) {
-      const scale = acct === "Combined"
-        ? 1
-        : (() => {
-            const latest = state.history[state.history.length - 1]?.v || 1;
-            const acctRows = state.holdings.filter(h => h.account === acct);
-            const acctVal = acctRows.reduce((s, r) => s + r.shares * r.price, 0);
-            const combVal = state.holdings.reduce((s, r) => s + r.shares * r.price, 0) || latest;
-            return combVal > 0 ? acctVal / combVal : 1;
-          })();
-      return state.history.map(r => ({
-        d: r.d,
-        v: Number((r.v * scale).toFixed(2)),
-        sp: r.sp,
-        nq: r.nq,
-        dj: r.dj
-      }));
+      if (state.historyByAccount && Array.isArray(state.historyByAccount[acct]) && state.historyByAccount[acct].length) {
+        return state.historyByAccount[acct];
+      }
+      const comb = (state.historyByAccount && state.historyByAccount.Combined) || BUILT_IN_HISTORY;
+      if (acct === "Combined") return comb;
+      const latest = comb[comb.length - 1]?.v || 1;
+      const acctVal = state.holdings.filter(h => h.account === acct).reduce((s, r) => s + r.shares * r.price, 0);
+      const combVal = state.holdings.reduce((s, r) => s + r.shares * r.price, 0) || latest;
+      const scale = combVal > 0 ? acctVal / combVal : 1;
+      return comb.map(r => ({ d: r.d, v: Number((r.v * scale).toFixed(2)), sp: r.sp, nq: r.nq, dj: r.dj }));
+    }
+
+    function filterSeriesByRange(series, range) {
+      if (!series || !series.length || range === "ALL") return series;
+      const latestStr = series[series.length - 1].d;
+      const latestDate = new Date(latestStr + "T00:00:00");
+      let cutoff = new Date(latestDate);
+      if (range === "1W") cutoff.setDate(cutoff.getDate() - 7);
+      else if (range === "1M") cutoff.setMonth(cutoff.getMonth() - 1);
+      else if (range === "3M") cutoff.setMonth(cutoff.getMonth() - 3);
+      else if (range === "1Y") cutoff.setFullYear(cutoff.getFullYear() - 1);
+      else if (range === "YTD") cutoff = new Date(latestDate.getFullYear(), 0, 1);
+      const filtered = series.filter(r => new Date(r.d + "T00:00:00") >= cutoff);
+      return filtered.length >= 2 ? filtered : series.slice(-Math.min(series.length, 5));
     }
 
     function calcPeriodDelta(series, getter, daysBack) {
@@ -500,16 +505,18 @@
     }
 
     function renderAll() {
-      const series = getSeriesForAccount(state.account);
-      const latest = series[series.length - 1] || { d: "—", v: 0, sp: 0, nq: 0, dj: 0 };
+      const fullSeries = getSeriesForAccount(state.account);
+      const visibleSeries = filterSeriesByRange(fullSeries, state.range);
+      const latest = fullSeries[fullSeries.length - 1] || { d: "—", v: 0, sp: 0, nq: 0, dj: 0 };
+      const cashBal = getCashBalance(state.account);
 
-      const d1 = calcPeriodDelta(series, r => r.v, 1);
-      const d7 = calcPeriodDelta(series, r => r.v, 7);
-      const d30 = calcPeriodDelta(series, r => r.v, 30);
+      const d1 = calcPeriodDelta(fullSeries, r => r.v, 1);
+      const d7 = calcPeriodDelta(fullSeries, r => r.v, 7);
+      const d30 = calcPeriodDelta(fullSeries, r => r.v, 30);
 
       document.getElementById("kpiAcctBadge").textContent = state.account;
       document.getElementById("kpiValue").textContent = fmtUSD(latest.v);
-      document.getElementById("kpiLatestDate").textContent = `Latest date: ${latest.d}`;
+      document.getElementById("kpiCashSub").textContent = `Cash: ${fmtUSD(cashBal)} • Latest date: ${latest.d}`;
 
       const setDeltaCard = (pctId, subId, obj, isCurrency) => {
         const el = document.getElementById(pctId);
@@ -521,12 +528,12 @@
       setDeltaCard("kpiWeekPct", "kpiWeekDollar", d7, true);
       setDeltaCard("kpiMonthPct", "kpiMonthDollar", d30, true);
 
-      document.getElementById("dailyChartTitle").textContent = `${state.account}: Daily Balances vs. S&P 500, NASDAQ & Dow (Base = 100)`;
+      document.getElementById("dailyChartTitle").textContent = `${state.account}: Daily Balance Trajectory (${state.range})`;
       document.getElementById("liveHoldingsCsvOutput").value = buildHoldingsCSV();
       document.getElementById("liveDivCsvOutput").value = buildDividendsCSV();
 
-      renderDailyChart(series);
-      renderPeriodCompareTable(series, latest);
+      renderDailyChart(visibleSeries);
+      renderPeriodCompareTable(fullSeries, latest);
       renderHoldingsTable();
       renderDividendsSection();
     }
@@ -536,56 +543,22 @@
       if (charts.daily) charts.daily.destroy();
 
       const labels = series.map(r => r.d);
-      const baseV = series[0]?.v || 1;
-      const baseSP = series.find(r => r.sp > 0)?.sp || 1;
-      const baseNQ = series.find(r => r.nq > 0)?.nq || 1;
-      const baseDJ = series.find(r => r.dj > 0)?.dj || 1;
-
-      const datasets = [
-        {
-          label: `${state.account} Balance (Base=100)`,
-          data: series.map(r => Number(((r.v / baseV) * 100).toFixed(2))),
-          borderColor: "#10b981",
-          backgroundColor: "rgba(16,185,129,0.12)",
-          fill: true,
-          borderWidth: 2.5,
-          pointRadius: 3
-        }
-      ];
-      if (state.showSP) {
-        datasets.push({
-          label: "S&P 500 (Base=100)",
-          data: series.map(r => r.sp ? Number(((r.sp / baseSP) * 100).toFixed(2)) : null),
-          borderColor: "#f59e0b",
-          borderDash: [5, 4],
-          borderWidth: 2,
-          pointRadius: 2
-        });
-      }
-      if (state.showNQ) {
-        datasets.push({
-          label: "NASDAQ (Base=100)",
-          data: series.map(r => r.nq ? Number(((r.nq / baseNQ) * 100).toFixed(2)) : null),
-          borderColor: "#d946ef",
-          borderDash: [3, 3],
-          borderWidth: 2,
-          pointRadius: 2
-        });
-      }
-      if (state.showDJ) {
-        datasets.push({
-          label: "Dow (Base=100)",
-          data: series.map(r => r.dj ? Number(((r.dj / baseDJ) * 100).toFixed(2)) : null),
-          borderColor: "#f43f5e",
-          borderDash: [8, 4],
-          borderWidth: 2,
-          pointRadius: 2
-        });
-      }
-
       charts.daily = new Chart(ctx, {
         type: "line",
-        data: { labels, datasets },
+        data: {
+          labels,
+          datasets: [{
+            label: `${state.account} Balance ($)`,
+            data: series.map(r => r.v),
+            borderColor: "#10b981",
+            backgroundColor: "rgba(16,185,129,0.12)",
+            fill: true,
+            borderWidth: 2.5,
+            pointRadius: series.length > 60 ? 1.5 : 3.5,
+            pointHoverRadius: 5,
+            tension: 0.15
+          }]
+        },
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -593,17 +566,19 @@
             legend: { labels: { color: "#cbd5e1" } },
             tooltip: {
               callbacks: {
-                afterBody: (items) => {
-                  const idx = items[0]?.dataIndex ?? 0;
-                  const row = series[idx];
-                  return row ? [`Balance: ${fmtUSD(row.v)}`, `S&P: ${fmtNum(row.sp)} | NQ: ${fmtNum(row.nq)} | DJ: ${fmtNum(row.dj)}`] : [];
-                }
+                label: (item) => `Balance: ${fmtUSD(item.parsed.y)}`
               }
             }
           },
           scales: {
-            x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.45)" } },
-            y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(30,41,59,0.65)" } }
+            x: { ticks: { color: "#94a3b8", maxTicksLimit: 14 }, grid: { color: "rgba(30,41,59,0.45)" } },
+            y: {
+              ticks: {
+                color: "#94a3b8",
+                callback: v => "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 })
+              },
+              grid: { color: "rgba(30,41,59,0.65)" }
+            }
           }
         }
       });
@@ -729,6 +704,12 @@
       renderAll();
     }
 
+    function setRangeFilter(range) {
+      state.range = range;
+      document.querySelectorAll("#rangeFilterGroup .pill").forEach(btn => btn.classList.toggle("active", btn.dataset.range === range));
+      renderAll();
+    }
+
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -740,9 +721,7 @@
     });
 
     document.querySelectorAll("#accountFilterGroup .pill").forEach(btn => btn.addEventListener("click", () => setAccountFilter(btn.dataset.acct)));
-    document.getElementById("toggleSP").addEventListener("click", function () { state.showSP = !state.showSP; this.classList.toggle("active-sp", state.showSP); renderAll(); });
-    document.getElementById("toggleNQ").addEventListener("click", function () { state.showNQ = !state.showNQ; this.classList.toggle("active-nq", state.showNQ); renderAll(); });
-    document.getElementById("toggleDJ").addEventListener("click", function () { state.showDJ = !state.showDJ; this.classList.toggle("active-dj", state.showDJ); renderAll(); });
+    document.querySelectorAll("#rangeFilterGroup .pill").forEach(btn => btn.addEventListener("click", () => setRangeFilter(btn.dataset.range)));
 
     document.getElementById("downloadHoldingsCsvBtn").addEventListener("click", () => downloadTextFile("Holdings_Updated.csv", buildHoldingsCSV()));
     document.getElementById("downloadDivsCsvBtn").addEventListener("click", () => downloadTextFile("Dividends_Received_Log.csv", buildDividendsCSV()));
@@ -818,24 +797,41 @@
         const res = await fetch(`${histUrl}${histUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`);
         if (res.ok) {
           const rows = parseCSV(await res.text());
-          const byDate = {};
+          const byAcctMap = {};
+          const byDateCombined = {};
+
           rows.forEach(r => {
             const dt = (r.date || "").slice(0, 10);
+            const acct = (r.account || "").trim();
             if (!dt) return;
             const val = parseFloat((r.value || r.balance || "0").replace(/[$,]/g, "")) || 0;
             const sp = parseFloat((r.sp500 || r.sp || "0").replace(/[$,]/g, "")) || 0;
             const nq = parseFloat((r.nasdaq || r.nq || "0").replace(/[$,]/g, "")) || 0;
             const dj = parseFloat((r.dow || r.dj || r.dji || "0").replace(/[$,]/g, "")) || 0;
-            if (!byDate[dt]) byDate[dt] = { d: dt, v: 0, sp: 0, nq: 0, dj: 0 };
-            byDate[dt].v = Number((byDate[dt].v + val).toFixed(2));
-            if (sp) byDate[dt].sp = sp;
-            if (nq) byDate[dt].nq = nq;
-            if (dj) byDate[dt].dj = dj;
+
+            if (acct) {
+              if (!byAcctMap[acct]) byAcctMap[acct] = {};
+              byAcctMap[acct][dt] = { d: dt, v: Number(val.toFixed(2)), sp, nq, dj };
+            }
+
+            if (!byDateCombined[dt]) byDateCombined[dt] = { d: dt, v: 0, sp: 0, nq: 0, dj: 0 };
+            byDateCombined[dt].v = Number((byDateCombined[dt].v + val).toFixed(2));
+            if (sp) byDateCombined[dt].sp = sp;
+            if (nq) byDateCombined[dt].nq = nq;
+            if (dj) byDateCombined[dt].dj = dj;
           });
-          const merged = Object.values(byDate).sort((a, b) => a.d.localeCompare(b.d));
-          if (merged.length) {
-            state.history = merged;
-            localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(merged));
+
+          const nextHistoryByAcct = {
+            Combined: Object.values(byDateCombined).sort((a, b) => a.d.localeCompare(b.d))
+          };
+          Object.keys(byAcctMap).forEach(acct => {
+            nextHistoryByAcct[acct] = Object.values(byAcctMap[acct]).sort((a, b) => a.d.localeCompare(b.d));
+          });
+
+          if (nextHistoryByAcct.Combined.length) {
+            state.historyByAccount = nextHistoryByAcct;
+            localStorage.setItem(STORAGE_KEYS.historyByAccount, JSON.stringify(nextHistoryByAcct));
+            document.getElementById("statusText").textContent = `Synced per-account daily history through ${nextHistoryByAcct.Combined[nextHistoryByAcct.Combined.length - 1].d}.`;
           }
         }
       }
@@ -873,7 +869,7 @@
       Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
       state.holdings = BUILT_IN_HOLDINGS.slice();
       state.dividends = BUILT_IN_DIVIDENDS.map(d => ({ year: d.y, account: "Ally", ticker: d.t || "UNSPECIFIED", amount: d.a }));
-      state.history = BUILT_IN_HISTORY.slice();
+      state.historyByAccount = { Combined: BUILT_IN_HISTORY.slice() };
       document.getElementById("statusText").textContent = "Reset to built-in dividends.csv tickers, daily history, and holdings.";
       renderAll();
     });
@@ -881,10 +877,10 @@
     (function init() {
       const sH = localStorage.getItem(STORAGE_KEYS.holdings);
       const sD = localStorage.getItem(STORAGE_KEYS.dividends);
-      const sHist = localStorage.getItem(STORAGE_KEYS.history);
+      const sHistByAcct = localStorage.getItem(STORAGE_KEYS.historyByAccount);
       if (sH) { const arr = JSON.parse(sH); if (Array.isArray(arr) && arr.length) state.holdings = arr; }
       if (sD) { const dArr = JSON.parse(sD); if (Array.isArray(dArr) && dArr.length) state.dividends = dArr; }
-      if (sHist) { const hArr = JSON.parse(sHist); if (Array.isArray(hArr) && hArr.length) state.history = hArr; }
+      if (sHistByAcct) { const obj = JSON.parse(sHistByAcct); if (obj && obj.Combined && obj.Combined.length) state.historyByAccount = obj; }
       renderAll();
       const histUrl = localStorage.getItem(STORAGE_KEYS.historyUrl) || DEFAULT_URLS.historyUrl;
       const holdUrl = localStorage.getItem(STORAGE_KEYS.holdingsUrl) || DEFAULT_URLS.holdingsUrl;
