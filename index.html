@@ -173,7 +173,6 @@
       </div>
     </div>
 
-    <!-- TAB 1 (Default Homepage): Daily Balances + Day / Week / Month vs S&P 500, NASDAQ & Dow -->
     <div class="tab-panel active" id="panel-overview">
       <div class="card">
         <div class="card-header">
@@ -209,7 +208,6 @@
       </div>
     </div>
 
-    <!-- TAB 2: Holdings & Cash -->
     <div class="tab-panel" id="panel-holdings">
       <div class="card">
         <div class="card-header">
@@ -229,7 +227,6 @@
       </div>
     </div>
 
-    <!-- TAB 3: Dividends Received -->
     <div class="tab-panel" id="panel-dividends">
       <div class="card">
         <div class="card-header">
@@ -303,7 +300,6 @@
       </div>
     </div>
 
-    <!-- TAB 4: Trade & CSV -->
     <div class="tab-panel" id="panel-trade">
       <div class="card">
         <div class="card-header">
@@ -402,8 +398,7 @@
     }
 
     function parseCSV(text) {
-      const lines = text.trim().split(/?
-/).filter(l => l.trim().length > 0);
+      const lines = text.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
       if (lines.length < 2) return [];
       const splitRow = (line) => {
         const res = []; let cur = ""; let inQ = false;
@@ -483,15 +478,13 @@
       const lines = state.holdings.map(h =>
         `${h.account},${h.ticker},${h.shares},${Number(h.costBasis).toFixed(2)},${Number(h.price).toFixed(2)},${Number(h.dayChangePct).toFixed(2)}`
       );
-      return [header, ...lines].join("
-");
+      return [header, ...lines].join("\n");
     }
 
     function buildDividendsCSV() {
       const header = "Year,Account,Ticker,Amount";
       const lines = state.dividends.map(d => `${d.year},${d.account},${d.ticker},${Number(d.amount).toFixed(2)}`);
-      return [header, ...lines].join("
-");
+      return [header, ...lines].join("\n");
     }
 
     function downloadTextFile(filename, text) {
