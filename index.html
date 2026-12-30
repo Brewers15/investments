@@ -114,7 +114,7 @@
         <div class="brand-icon">↗</div>
         <div>
           <h1>Investment Analytics Portal</h1>
-          <div class="brand-meta">5 Accounts (Ally, Schwab-1, Schwab-P, Schwab-A, Schwab-B) • Daily Balances, Deposits, Gains &amp; Dividends</div>
+          <div class="brand-meta">5 Accounts (Ally, Schwab-1, Schwab-P, Schwab-A, Schwab-B) • Deposit-Adjusted Returns, Balances &amp; Dividends</div>
         </div>
       </div>
       <div class="actions">
@@ -159,7 +159,7 @@
       </div>
     </div>
 
-    <!-- Row 1 KPIs: Balance & Short-Term Deltas -->
+    <!-- Row 1 KPIs: Balance & Short-Term Deposit-Adjusted Returns -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">Latest Balance</span><span class="badge" id="kpiAcctBadge">Combined</span></div>
@@ -167,17 +167,17 @@
         <div class="kpi-sub" id="kpiCashSub">Cash: $0.00 • Latest date: —</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">vs. Prev Snapshot</span></div>
+        <div class="kpi-top"><span class="kpi-label">vs. Prev (Excl. Deposits)</span></div>
         <div class="kpi-value val-sky" id="kpiDayPct">0.00%</div>
         <div class="kpi-sub" id="kpiDayDollar">$0.00</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Week (~7d) Change</span></div>
+        <div class="kpi-top"><span class="kpi-label">Week (~7d) Return</span></div>
         <div class="kpi-value val-emerald" id="kpiWeekPct">0.00%</div>
         <div class="kpi-sub" id="kpiWeekDollar">$0.00</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Month (~30d) Change</span></div>
+        <div class="kpi-top"><span class="kpi-label">Month (~30d) Return</span></div>
         <div class="kpi-value val-purple" id="kpiMonthPct">0.00%</div>
         <div class="kpi-sub" id="kpiMonthDollar">$0.00</div>
       </div>
@@ -259,8 +259,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Period Performance Comparison: Portfolio vs. S&amp;P 500, NASDAQ &amp; Dow</div>
-            <div class="card-subtitle">Compares latest snapshot against previous logged date, ~7d, ~30d, YTD, and 1Y lookbacks.</div>
+            <div class="card-title">Period Performance Comparison: Portfolio (Excl. Deposits) vs. S&amp;P 500, NASDAQ &amp; Dow</div>
+            <div class="card-subtitle">Uses Modified Dietz time-weighted deposit adjustment so new contributions do not inflate investment returns.</div>
           </div>
         </div>
         <div style="overflow-x:auto;">
@@ -418,7 +418,7 @@
       <p>Configure published Google Sheet CSV URLs to pull live daily history, holdings, and deposits.</p>
       <div class="field-group"><label for="csvHistoryUrl">History CSV URL</label><input type="url" id="csvHistoryUrl" /></div>
       <div class="field-group"><label for="csvHoldingsUrl">Holdings CSV URL</label><input type="url" id="csvHoldingsUrl" /></div>
-      <div class="field-group"><label for="csvDepositsUrl">Deposits CSV URL (optional: Date, Account, Amount)</label><input type="url" id="csvDepositsUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" /></div>
+      <div class="field-group"><label for="csvDepositsUrl">Deposits CSV URL (Date, Account, Amount)</label><input type="url" id="csvDepositsUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" /></div>
       <div class="modal-footer">
         <button class="btn" id="closeSheetsModalBtn">Cancel</button>
         <button class="btn btn-primary" id="saveSyncSheetsBtn">Save &amp; Sync</button>
@@ -541,7 +541,7 @@
       return filtered.length >= 2 ? filtered : series.slice(-Math.min(series.length, 5));
     }
 
-    function calcPeriodDelta(series, getter, mode) {
+    function calcPeriodDelta(series, getter, mode, adjustForDeposits = false, acct = "Combined") {
       if (!series || series.length < 2) return { pct: 0, diff: 0 };
       const lastIdx = series.length - 1;
       const latestVal = getter(series[lastIdx]);
@@ -567,9 +567,35 @@
       }
       const baseVal = getter(series[baseIdx]);
       if (!baseVal) return { pct: 0, diff: 0 };
-      const diff = latestVal - baseVal;
-      const pct = (diff / baseVal) * 100;
-      return { pct, diff };
+
+      if (!adjustForDeposits || !state.deposits || !state.deposits.length) {
+        const diff = latestVal - baseVal;
+        return { pct: (diff / baseVal) * 100, diff };
+      }
+
+      // Modified Dietz deposit-adjusted return for (startDate, endDate]
+      const startMs = new Date(series[baseIdx].d + "T00:00:00").getTime();
+      const endMs = new Date(series[lastIdx].d + "T00:00:00").getTime();
+      const totalMs = Math.max(endMs - startMs, 86400000);
+
+      let sumCF = 0;
+      let weightedCF = 0;
+      state.deposits.forEach(dep => {
+        if (acct !== "Combined" && dep.account && dep.account !== acct) return;
+        if (!dep.date) return;
+        const tMs = new Date(dep.date + "T00:00:00").getTime();
+        if (tMs > startMs && tMs <= endMs) {
+          const amt = Number(dep.amount || 0);
+          sumCF += amt;
+          const weight = (endMs - tMs) / totalMs;
+          weightedCF += amt * weight;
+        }
+      });
+
+      const marketGain = latestVal - baseVal - sumCF;
+      const denom = baseVal + weightedCF;
+      if (denom <= 0) return { pct: 0, diff: marketGain };
+      return { pct: (marketGain / denom) * 100, diff: marketGain };
     }
 
     function getDividendMapByTicker(acct) {
@@ -616,9 +642,9 @@
       const latest = fullSeries[fullSeries.length - 1] || { d: "—", v: 0, sp: 0, nq: 0, dj: 0 };
       const cashBal = getCashBalance(state.account);
 
-      const d1 = calcPeriodDelta(fullSeries, r => r.v, 1);
-      const d7 = calcPeriodDelta(fullSeries, r => r.v, 7);
-      const d30 = calcPeriodDelta(fullSeries, r => r.v, 30);
+      const d1 = calcPeriodDelta(fullSeries, r => r.v, 1, true, state.account);
+      const d7 = calcPeriodDelta(fullSeries, r => r.v, 7, true, state.account);
+      const d30 = calcPeriodDelta(fullSeries, r => r.v, 30, true, state.account);
 
       document.getElementById("kpiAcctBadge").textContent = state.account;
       document.getElementById("kpiValue").textContent = fmtUSD(latest.v);
@@ -628,7 +654,7 @@
         const el = document.getElementById(pctId);
         el.textContent = fmtPct(obj.pct, true);
         el.style.color = obj.pct >= 0 ? "#10b981" : "#f43f5e";
-        document.getElementById(subId).textContent = fmtUSD(obj.diff, true);
+        document.getElementById(subId).textContent = `${fmtUSD(obj.diff, true)} (excl. deposits)`;
       };
       setDeltaCard("kpiDayPct", "kpiDayDollar", d1);
       setDeltaCard("kpiWeekPct", "kpiWeekDollar", d7);
@@ -717,7 +743,6 @@
         weightsWrap.innerHTML = "";
       }
 
-      // Aggregate movers by ticker for the selected account
       const byTkr = {};
       acctRows.forEach(r => {
         if (r.ticker === "CASH") return;
@@ -778,18 +803,19 @@
     }
 
     function renderPeriodCompareTable(series, latest) {
+      const adjLabel = state.deposits.length > 0 ? " (Excl. Deposits)" : "";
       const rows = [
-        { name: `${state.account} Balance`, latestStr: fmtUSD(latest.v), getter: r => r.v },
-        { name: "S&P 500", latestStr: fmtNum(latest.sp), getter: r => r.sp },
-        { name: "NASDAQ", latestStr: fmtNum(latest.nq), getter: r => r.nq },
-        { name: "Dow", latestStr: fmtNum(latest.dj), getter: r => r.dj }
+        { name: `${state.account}${adjLabel}`, latestStr: fmtUSD(latest.v), getter: r => r.v, adj: true },
+        { name: "S&P 500", latestStr: fmtNum(latest.sp), getter: r => r.sp, adj: false },
+        { name: "NASDAQ", latestStr: fmtNum(latest.nq), getter: r => r.nq, adj: false },
+        { name: "Dow", latestStr: fmtNum(latest.dj), getter: r => r.dj, adj: false }
       ];
       document.getElementById("periodCompareBody").innerHTML = rows.map(item => {
-        const p1 = calcPeriodDelta(series, item.getter, 1).pct;
-        const p7 = calcPeriodDelta(series, item.getter, 7).pct;
-        const p30 = calcPeriodDelta(series, item.getter, 30).pct;
-        const pYtd = calcPeriodDelta(series, item.getter, "YTD").pct;
-        const p1y = calcPeriodDelta(series, item.getter, 365).pct;
+        const p1 = calcPeriodDelta(series, item.getter, 1, item.adj, state.account).pct;
+        const p7 = calcPeriodDelta(series, item.getter, 7, item.adj, state.account).pct;
+        const p30 = calcPeriodDelta(series, item.getter, 30, item.adj, state.account).pct;
+        const pYtd = calcPeriodDelta(series, item.getter, "YTD", item.adj, state.account).pct;
+        const p1y = calcPeriodDelta(series, item.getter, 365, item.adj, state.account).pct;
         const col = v => v >= 0 ? "#10b981" : "#f43f5e";
         return `
           <tr>
