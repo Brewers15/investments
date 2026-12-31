@@ -188,7 +188,7 @@
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">Total Deposits</span></div>
         <div class="kpi-value val-amber" id="kpiDeposits">$0.00</div>
-        <div class="kpi-sub" id="kpiDepositsSub">Add Deposits CSV URL to sync</div>
+        <div class="kpi-sub" id="kpiDepositsSub">Syncing Deposits CSV...</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">All-Time Total Gain</span></div>
@@ -418,7 +418,7 @@
       <p>Configure published Google Sheet CSV URLs to pull live daily history, holdings, and deposits.</p>
       <div class="field-group"><label for="csvHistoryUrl">History CSV URL</label><input type="url" id="csvHistoryUrl" /></div>
       <div class="field-group"><label for="csvHoldingsUrl">Holdings CSV URL</label><input type="url" id="csvHoldingsUrl" /></div>
-      <div class="field-group"><label for="csvDepositsUrl">Deposits CSV URL (Date, Account, Amount)</label><input type="url" id="csvDepositsUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&single=true&output=csv" /></div>
+      <div class="field-group"><label for="csvDepositsUrl">Deposits CSV URL (Date, Account, Amount)</label><input type="url" id="csvDepositsUrl" /></div>
       <div class="modal-footer">
         <button class="btn" id="closeSheetsModalBtn">Cancel</button>
         <button class="btn btn-primary" id="saveSyncSheetsBtn">Save &amp; Sync</button>
@@ -445,7 +445,7 @@
     const DEFAULT_URLS = {
       historyUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=522096127&single=true&output=csv",
       holdingsUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=1706272743&single=true&output=csv",
-      depositsUrl: ""
+      depositsUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTBnGVEYM8FvL1mDKf9hpqNT8UiFzjRAO_Ucwf5rNQFDTDZrAxi8VLEIXIQzo48-Vkfhr2WteuM8fJn/pub?gid=274403423&single=true&output=csv"
     };
 
     let state = {
@@ -573,7 +573,6 @@
         return { pct: (diff / baseVal) * 100, diff };
       }
 
-      // Modified Dietz deposit-adjusted return for (startDate, endDate]
       const startMs = new Date(series[baseIdx].d + "T00:00:00").getTime();
       const endMs = new Date(series[lastIdx].d + "T00:00:00").getTime();
       const totalMs = Math.max(endMs - startMs, 86400000);
@@ -660,13 +659,12 @@
       setDeltaCard("kpiWeekPct", "kpiWeekDollar", d7);
       setDeltaCard("kpiMonthPct", "kpiMonthDollar", d30);
 
-      // Row 2 KPIs
       const depositsTotal = getTotalDeposits(state.account);
       const hasDeposits = depositsTotal > 0;
       document.getElementById("kpiDeposits").textContent = hasDeposits ? fmtUSD(depositsTotal) : "—";
       document.getElementById("kpiDepositsSub").textContent = hasDeposits
         ? `${state.deposits.filter(d => state.account === "Combined" || !d.account || d.account === state.account).length} logged deposit(s)`
-        : "Set Deposits CSV URL in Sheets modal";
+        : "Syncing Deposits CSV...";
 
       const totalGainEl = document.getElementById("kpiTotalGain");
       if (hasDeposits) {
